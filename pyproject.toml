@@ -25,7 +25,7 @@ classifiers = [
 ]
 dependencies = [
   "certifi>=2026.10.19",
-  "httpx>=0.28,<0.29",
+  "httpx>=0.28,<0.30",
 ]
 
 [project.urls]
