@@ -207,6 +207,49 @@ def test_stream_sse_contract_and_output(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("stream_format", "prefix", "delimiter"),
+    [("jsonl", b"", b"\n"), ("sse", b"data: ", b"\n\n")],
+)
+def test_stream_flushes_complete_records_to_buffered_stdout(
+    tmp_path: Path, stream_format: str, prefix: bytes, delimiter: bytes
+) -> None:
+    downstream = io.BytesIO()
+    before_second: list[bytes] = []
+
+    class TwoRecords(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield prefix + b'{"record":1}' + delimiter
+            before_second.append(downstream.getvalue())
+            yield prefix + b'{"record":2}' + delimiter
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=TwoRecords())
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler)) as client,
+        io.TextIOWrapper(io.BufferedWriter(downstream), encoding="utf-8", newline="\n") as stdout,
+    ):
+        code = run(
+            ["stream", "alerts", "--limit", "2", "--stream-format", stream_format],
+            stdout=stdout,
+            stderr=io.StringIO(),
+            environ={"SHODAN_API_KEY": "test-key"},
+            home=tmp_path,
+            transport_factory=lambda settings: HttpTransport(settings, client=client),
+        )
+        received = downstream.getvalue()
+
+    assert code == 0
+    assert len(before_second) == 1 and before_second[0].endswith(delimiter)
+    first, second, remainder = received.split(delimiter)
+    assert remainder == b""
+    assert before_second == [first + delimiter]
+    assert first.startswith(prefix) and second.startswith(prefix)
+    assert json.loads(first.removeprefix(prefix))["data"] == {"record": 1}
+    assert json.loads(second.removeprefix(prefix))["data"] == {"record": 2}
+
+
+@pytest.mark.parametrize(
     "args",
     [
         ["stream", "ports", "0"],
