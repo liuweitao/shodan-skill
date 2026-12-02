@@ -185,11 +185,21 @@ def test_dataset_download_verifies_signed_url_and_checksum(tmp_path: Path) -> No
     assert "signed-secret" not in stdout.getvalue() + stderr.getvalue()
 
 
-def test_dataset_download_resumes_partial_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("content_range", "body", "expected_code"),
+    [
+        pytest.param("bytes 3-5/6", b"def", 0, id="matching-length"),
+        pytest.param("bytes 3-3/6", b"def", 7, id="overlong-body"),
+        pytest.param("bytes 3-5/6", b"de", 7, id="short-body"),
+    ],
+)
+def test_dataset_download_resumes_partial_file(
+    tmp_path: Path, content_range: str, body: bytes, expected_code: int
+) -> None:
     content = b"abcdef"
-    checksum = hashlib.sha1(content, usedforsecurity=False).hexdigest()
     output = tmp_path / "resumed.bin"
-    output.with_name(f"{output.name}.part").write_bytes(b"abc")
+    partial = output.with_name(f"{output.name}.part")
+    partial.write_bytes(b"abc")
     ranges: list[str | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -201,29 +211,48 @@ def test_dataset_download_resumes_partial_file(tmp_path: Path) -> None:
                         "name": "archive.bin",
                         "url": "https://downloads.example.invalid/archive",
                         "size": len(content),
-                        "sha1": checksum,
                     }
                 ],
             )
         ranges.append(request.headers.get("range"))
-        return httpx.Response(206, headers={"Content-Range": "bytes 3-5/6"}, content=b"def")
+        assert request.headers["accept-encoding"] == "identity"
+        return httpx.Response(206, headers={"Content-Range": content_range}, content=body)
 
     def factory(settings: Settings) -> HttpTransport:
         return HttpTransport(settings, client=httpx.Client(transport=httpx.MockTransport(handler)))
 
-    assert (
-        run(
-            ["data", "download", "raw", "archive.bin", "--output-file", str(output), "--resume", "--yes"],
-            stdout=io.StringIO(),
-            stderr=io.StringIO(),
-            environ={"SHODAN_API_KEY": "test-key"},
-            home=tmp_path,
-            transport_factory=factory,
-        )
-        == 0
+    stderr = io.StringIO()
+    code = run(
+        [
+            "data",
+            "download",
+            "raw",
+            "archive.bin",
+            "--output-file",
+            str(output),
+            "--resume",
+            "--chunk-size",
+            "1",
+            "--yes",
+        ],
+        stdout=io.StringIO(),
+        stderr=stderr,
+        environ={"SHODAN_API_KEY": "test-key"},
+        home=tmp_path,
+        transport_factory=factory,
     )
+    assert code == expected_code
     assert ranges == ["bytes=3-"]
-    assert output.read_bytes() == content
+    if expected_code == 0:
+        assert output.read_bytes() == content
+        assert not partial.exists()
+    else:
+        assert partial.read_bytes() == b"abc"
+        assert not output.exists()
+        _preview, _separator, error_output = stderr.getvalue().partition("\n")
+        error = json.loads(error_output)["error"]
+        assert error["code"] == "api"
+        assert "range length" in error["message"]
 
 
 def test_interrupted_dataset_download_preserves_partial_file(tmp_path: Path) -> None:

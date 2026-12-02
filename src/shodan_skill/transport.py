@@ -215,28 +215,41 @@ class HttpTransport:
         headers = {"User-Agent": USER_AGENT}
         if offset:
             headers["Range"] = f"bytes={offset}-"
+            headers["Accept-Encoding"] = "identity"
         try:
             with self.client.stream("GET", url, headers=headers, timeout=self._timeout(stream=True)) as response:
                 self._raise_for_status(response)
+                range_length = None
                 if response.status_code == 206:
-                    self._validate_content_range(
+                    if response.headers.get("Content-Encoding", "identity").strip().lower() != "identity":
+                        raise ApiError("Dataset download range response uses an unsupported content encoding.")
+                    range_length = self._validate_content_range(
                         response.headers.get("Content-Range"),
                         expected_start=offset,
                         expected_size=expected_size,
                     )
-                append = offset > 0 and response.status_code == 206
+                append = offset > 0 and range_length is not None
                 mode = "ab" if append else "wb"
                 if not append:
                     offset = 0
                 partial.parent.mkdir(parents=True, exist_ok=True)
                 with partial.open(mode) as output:
-                    written = offset
-                    for chunk in response.iter_bytes(chunk_size=chunk_size):
-                        if chunk:
-                            if expected_size is not None and written + len(chunk) > expected_size:
+                    received = 0
+                    try:
+                        for chunk in response.iter_bytes(chunk_size=chunk_size):
+                            received += len(chunk)
+                            if range_length is not None and received > range_length:
+                                raise ApiError("Dataset download exceeded the declared range length.")
+                            if expected_size is not None and offset + received > expected_size:
                                 raise ApiError("Dataset download exceeded the expected size.")
                             output.write(chunk)
-                            written += len(chunk)
+                        if range_length is not None and received != range_length:
+                            raise ApiError("Dataset download ended before reaching the declared range length.")
+                    except (ApiError, httpx.RemoteProtocolError):
+                        if range_length is not None:
+                            # Discard bytes from a response that failed range or HTTP framing validation.
+                            output.truncate(offset)
+                        raise
         except httpx.TimeoutException as exc:
             raise TimeoutError("Shodan dataset download timed out.") from exc
         except httpx.RequestError as exc:
@@ -386,7 +399,7 @@ class HttpTransport:
         return float(min(0.25 * (2**attempt), 4.0))
 
     @staticmethod
-    def _validate_content_range(value: str | None, *, expected_start: int, expected_size: int | None) -> None:
+    def _validate_content_range(value: str | None, *, expected_start: int, expected_size: int | None) -> int:
         match = CONTENT_RANGE.fullmatch(value.strip()) if value else None
         if match is None:
             raise ApiError("Dataset download range response is invalid.")
@@ -398,6 +411,7 @@ class HttpTransport:
             total = int(total_text)
             if end >= total or (expected_size is not None and total != expected_size):
                 raise ApiError("Dataset download range response does not match metadata.")
+        return end - start + 1
 
     @staticmethod
     def _sha1_file(path: Path) -> str:
