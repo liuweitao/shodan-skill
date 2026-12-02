@@ -7,9 +7,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
+from typing import Literal
 from urllib.parse import unquote, urlsplit
 
 from shodan_skill.errors import AuthenticationError
+
+KeySource = Literal["environment", "legacy_cli_file", "xdg_cli_file", "missing"]
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,7 @@ class Settings:
     stream_timeout: float = 60.0
     retries: int = 2
     proxy: str | None = None
+    key_source: KeySource = "missing"
 
     @classmethod
     def load(
@@ -38,21 +42,7 @@ class Settings:
         proxy: str | None = None,
     ) -> Settings:
         values = os.environ if env is None else env
-        key = _normalize_api_key(values.get("SHODAN_API_KEY", ""))
-        root = Path.home() if home is None else home
-        config_files = (
-            root / ".shodan" / "api_key",
-            root / ".config" / "shodan" / "api_key",
-        )
-        for config_file in config_files:
-            if key is not None or not config_file.is_file():
-                continue
-            try:
-                if config_file.stat().st_size > 4096:
-                    raise AuthenticationError("Shodan CLI configuration is unexpectedly large.")
-                key = _normalize_api_key(config_file.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError) as exc:
-                raise AuthenticationError("Unable to read Shodan CLI configuration.") from exc
+        key, key_source = _resolve_api_key(values, home)
         return cls(
             api_key=key,
             connect_timeout=_positive_float(
@@ -74,6 +64,7 @@ class Settings:
                 values, "SHODAN_RETRIES", 2, override=retries, option="--retries", minimum=0, maximum=5
             ),
             proxy=_normalize_proxy(proxy if proxy is not None else values.get("SHODAN_PROXY", "")),
+            key_source=key_source,
         )
 
     def require_api_key(self) -> str:
@@ -124,13 +115,39 @@ def _normalize_api_key(value: str) -> str | None:
     return key
 
 
+def _resolve_api_key(values: Mapping[str, str], home: Path | None) -> tuple[str | None, KeySource]:
+    key = _normalize_api_key(values.get("SHODAN_API_KEY", ""))
+    if key is not None:
+        return key, "environment"
+    root = Path.home() if home is None else home
+    candidates: tuple[tuple[Path, KeySource], ...] = (
+        (root / ".shodan" / "api_key", "legacy_cli_file"),
+        (root / ".config" / "shodan" / "api_key", "xdg_cli_file"),
+    )
+    for path, source in candidates:
+        try:
+            if not path.is_file():
+                continue
+            if path.stat().st_size > 4096:
+                raise AuthenticationError("Shodan CLI configuration is unexpectedly large.")
+            key = _normalize_api_key(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError) as exc:
+            raise AuthenticationError("Unable to read Shodan CLI configuration.") from exc
+        if key is not None:
+            return key, source
+    return None, "missing"
+
+
 def _normalize_proxy(value: str) -> str | None:
     proxy = value.strip()
     if not proxy:
         return None
     if len(proxy) > 2048 or not proxy.isprintable() or any(character.isspace() for character in proxy):
         raise ValueError("SHODAN_PROXY must be a printable URL without whitespace")
-    parsed = urlsplit(proxy)
+    try:
+        parsed = urlsplit(proxy)
+    except ValueError as exc:
+        raise ValueError("SHODAN_PROXY must be a valid HTTP(S) URL") from exc
     try:
         port = parsed.port
     except ValueError as exc:

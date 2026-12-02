@@ -41,6 +41,7 @@ def mock_server() -> Iterator[str]:
 
 
 GROUP_SMOKES = [
+    ["doctor"],
     ["host", "info", "192.0.2.1"],
     ["search", "count", "nginx"],
     ["scan", "list"],

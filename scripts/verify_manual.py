@@ -81,7 +81,7 @@ def verify(root: Path = ROOT) -> list[str]:
 
     command_text = (root / "references" / "api-coverage.yaml").read_text(encoding="utf-8")
     commands = set(CLI_COMMAND.findall(command_text))
-    commands.update({"data download", "reference filters", "reference datapedia"})
+    commands.update({"data download", "doctor", "reference filters", "reference datapedia"})
     for locale in LOCALES:
         manual_text = "\n".join(path.read_text(encoding="utf-8") for path in localized[locale].values())
         missing_commands = sorted(command for command in commands if f"shodan-skill {command}" not in manual_text)

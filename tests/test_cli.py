@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 
 import pytest
 
+from shodan_skill import __version__
 from shodan_skill.cli import LEGACY_PREFIXES, normalize_legacy, run
 from shodan_skill.config import Settings
 from shodan_skill.errors import ApiError
@@ -143,6 +144,96 @@ def test_local_references_do_not_load_credentials_or_transport(tmp_path: Path) -
         "banner_schema": "https://datapedia.shodan.io/banner.schema.json",
         "changelog": "https://datapedia.shodan.io/changelog.html",
     }
+    assert FakeTransport.instances == []
+
+
+def test_doctor_reports_effective_settings_without_credentials_or_transport(tmp_path: Path) -> None:
+    code, stdout, stderr = invoke(
+        ["--output", "json", "--read-timeout", "7.5", "--retries", "0", "--safety-mode", "strict", "doctor"],
+        tmp_path,
+        env={
+            "SHODAN_API_KEY": "synthetic-test-key",
+            "SHODAN_CONNECT_TIMEOUT": "3",
+            "SHODAN_READ_TIMEOUT": "invalid",
+            "SHODAN_RETRIES": "invalid",
+            "SHODAN_SAFETY_MODE": "invalid",
+            "SHODAN_PROXY": "https://doctor-user:doctor%40pass@proxy.example:8443",
+        },
+    )
+    assert code == 0 and stderr == ""
+    payload = json.loads(stdout)
+    assert payload["ok"] is True
+    assert payload["meta"]["command"] == "doctor"
+    assert payload["data"] == {
+        "version": __version__,
+        "key_source": "environment",
+        "settings": {
+            "connect_timeout": 3,
+            "read_timeout": 7.5,
+            "write_timeout": 30,
+            "pool_timeout": 10,
+            "stream_timeout": 60,
+            "retries": 0,
+            "proxy": {"scheme": "https", "host": "proxy.example", "port": 8443},
+            "safety_mode": "strict",
+        },
+    }
+    assert all(value not in stdout for value in ("synthetic-test-key", "doctor-user", "doctor%40pass", "doctor@pass"))
+    assert FakeTransport.instances == []
+
+
+@pytest.mark.parametrize(
+    ("variable", "legacy", "xdg", "source"),
+    [
+        ("env-value", "invalid legacy", "xdg-value", "environment"),
+        (" ", "legacy-value", "xdg-value", "legacy_cli_file"),
+        (None, " ", "xdg-value", "xdg_cli_file"),
+        (None, None, None, "missing"),
+    ],
+)
+def test_doctor_reports_resolved_key_source(
+    tmp_path: Path, variable: str | None, legacy: str | None, xdg: str | None, source: str
+) -> None:
+    for path, value in ((tmp_path / ".shodan/api_key", legacy), (tmp_path / ".config/shodan/api_key", xdg)):
+        if value is not None:
+            path.parent.mkdir(parents=True)
+            path.write_text(value, encoding="utf-8")
+    env = {"HTTP_PROXY": "http://ambient-user:ambient-pass@ambient-proxy.example"}
+    if variable is not None:
+        env["SHODAN_API_KEY"] = variable
+
+    code, stdout, stderr = invoke(["doctor"], tmp_path, env=env)
+
+    assert code == 0 and stderr == ""
+    assert json.loads(stdout)["data"]["key_source"] == source
+    assert json.loads(stdout)["data"]["settings"]["proxy"] is None
+    assert all(
+        value not in stdout
+        for value in ("env-value", "invalid legacy", "legacy-value", "xdg-value", "ambient-user", "ambient-pass")
+    )
+    assert FakeTransport.instances == []
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "exit_code", "error_code", "message"),
+    [
+        ("SHODAN_READ_TIMEOUT", "nan", 2, "usage", "SHODAN_READ_TIMEOUT must be finite"),
+        ("SHODAN_SAFETY_MODE", "invalid", 2, "usage", "SHODAN_SAFETY_MODE"),
+        ("SHODAN_PROXY", "http://private-user:private-pass@proxy.example\uff0f", 2, "usage", "valid HTTP(S) URL"),
+        ("SHODAN_API_KEY", "private malformed key", 3, "authentication", "configuration is malformed"),
+    ],
+)
+def test_doctor_reports_config_errors_without_echoing_values(
+    tmp_path: Path, name: str, value: str, exit_code: int, error_code: str, message: str
+) -> None:
+    code, stdout, stderr = invoke(["--output", "json", "doctor"], tmp_path, env={name: value})
+
+    assert code == exit_code and stdout == ""
+    result = json.loads(stderr)
+    assert result["meta"]["command"] == "doctor"
+    assert result["error"]["code"] == error_code
+    assert message in result["error"]["message"]
+    assert all(secret not in stderr for secret in ("private-user", "private-pass", "private malformed key"))
     assert FakeTransport.instances == []
 
 

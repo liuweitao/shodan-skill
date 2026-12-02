@@ -21,6 +21,16 @@ shodan-skill --read-timeout 45 --retries 1 host info 8.8.8.8
 
 An explicit root option overrides the matching environment setting. Invalid values fail locally before a transport is created.
 
+## Offline diagnostics
+
+Run `shodan-skill --output json doctor` to see the CLI version, effective timeouts, retry count, safety mode, and
+proxy endpoint. The proxy report contains the scheme, host, and explicit port when configured. The key source
+is `environment`, `legacy_cli_file`, `xdg_cli_file`, or `missing`. The key value and proxy user information are
+omitted. The report describes local configuration and makes no network requests.
+
+A missing key is reported as `missing` with exit code 0. Invalid runtime settings or malformed key
+configuration produce a JSON error on stderr and exit with code 2 or 3, respectively.
+
 ## Retry behavior
 
 No-credit GET requests use bounded retries and respect `Retry-After`. Credit-consuming GET requests are not retried automatically because a retry could multiply credit impact. Mutations are not silently replayed. After a failure, review stderr and decide whether an explicit retry is safe.

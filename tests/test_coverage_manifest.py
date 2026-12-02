@@ -42,6 +42,7 @@ def test_every_manifest_cli_mapping_exists_and_only_documented_local_commands_ar
     assert manifest_commands <= parser_commands
     assert parser_commands - manifest_commands == {
         "data download",
+        "doctor",
         "reference datapedia",
         "reference filters",
     }

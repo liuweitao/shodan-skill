@@ -109,5 +109,6 @@
 |---|---|
 | `shodan-skill reference filters` | 当前官方过滤器参考链接 |
 | `shodan-skill reference datapedia` | Datapedia 概览、Schema 和变更记录链接 |
+| `shodan-skill doctor` | 离线检查生效配置和密钥来源 |
 
 状态变更命令还会在适用处接受严格模式兼容选项。准确契约以已安装版本的叶子命令帮助为准。
