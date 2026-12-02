@@ -340,6 +340,17 @@ def test_sse_ignores_events_without_data() -> None:
     assert list(make_transport(handler).iter_sse("streaming", "/shodan/banners")) == []
 
 
+@pytest.mark.parametrize("separator", ["\u0085", "\u2028", "\u2029"])
+def test_sse_input_preserves_unicode_separators(separator: str) -> None:
+    text = f"雪{separator}山"
+    prefix = b'data: {"text":"'
+    encoded = text.encode("utf-8")
+    chunks = [prefix + encoded[:4], encoded[4:] + b'"}\r', b"\n\r\n"]
+    handler = httpx.MockTransport(lambda _request: httpx.Response(200, stream=ChunkStream(chunks)))
+
+    assert list(make_transport(handler).iter_sse("streaming", "/shodan/banners")) == [{"text": text}]
+
+
 def test_stream_parsers_handle_split_utf8_and_unterminated_sse_event() -> None:
     encoded = '{"text":"雪"}\n'.encode()
     jsonl = httpx.MockTransport(
