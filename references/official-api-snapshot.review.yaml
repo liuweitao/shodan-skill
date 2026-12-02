@@ -1,0 +1,739 @@
+schema_version: 1
+sources:
+  rest:
+    url: https://developer.shodan.io/api
+    document_sha256: e4a5ccca14d401d5400a5598e4bf7153278014750358f48a06fb26ab77081e37
+    operation_count: 45
+  streaming:
+    url: https://developer.shodan.io/api/stream
+    document_sha256: ff8d65308fa183221c29ec051b52e45e7cc58d5d45fe800cf6e87dc3091e0444
+    operation_count: 8
+  trends:
+    url: https://developer.shodan.io/api/trends
+    document_sha256: 640403a8eb732c46213ebf837a56ed2a569be0da5d456438a2482f77f041127b
+    operation_count: 3
+  exploits:
+    url: https://developer.shodan.io/api/exploits/rest
+    document_sha256: 3dfc035aacdd253d35990ccd637dd0fcf098612038a16f88602ca72416496503
+    operation_count: 2
+operations:
+  rest:
+    GET /shodan/host/{ip}:
+      Response:
+      - Returns all services that have been found on the given host IP.
+      Parameters:
+      - https://api.shodan.io/shodan/host/{ip}?key={YOUR_API_KEY}
+      - 'ip: [String] Host IP address'
+      - 'history (optional): [Boolean] True if all historical banners should be returned. Removed large fields are listed
+        in metadata.truncated of each banner (default: False)'
+      - 'minify (optional): [Boolean] True to only return the list of ports and the general host information, no banners.
+        (default: False)'
+      Examples:
+      - b6fe68d1fe2efd9ca2aa87c1e6637a6e85daf557c8bed00e6cc313a035f0b0d9
+    GET /shodan/host/count:
+      Credits:
+      - This method behaves identical to "/shodan/host/search" with the only difference that this method does not return any
+        host results, it only returns the total number of results that matched the query and any facet information that was
+        requested. As a result this method does not consume query credits.
+      Response:
+      - This method behaves identical to "/shodan/host/search" with the only difference that this method does not return any
+        host results, it only returns the total number of results that matched the query and any facet information that was
+        requested. As a result this method does not consume query credits.
+      Parameters:
+      - https://api.shodan.io/shodan/host/count?key={YOUR_API_KEY}&query={query}&facets={facets}
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. Property names can
+        also be in the format of "property:count", where "count" is the number of facets that will be returned for a property
+        (i.e. "country:100" to get the top 100 countries for a search query). Visit the Shodan website''s Facet Analysis page
+        for an up-to-date list of available facets: Explore Facets'
+      Permissions:
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      Examples:
+      - 7a05578af64c18c34d50be36a581fd4a8a2c70853fa092acf4492fb150d4c3e3
+    GET /shodan/host/search:
+      Other documentation:
+      - Search Shodan using the same query syntax as the website and use facets to get summary information for different properties.
+      Credits:
+      - 'This method may use API query credits depending on usage. If any of the following criteria are met, your account
+        will be deducted 1 query credit:'
+      - Accessing results past the 1st page using the "page". For every 100 results past the 1st page 1 query credit is deducted.
+      Permissions:
+      - The search query contains a filter.
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      Parameters:
+      - https://api.shodan.io/shodan/host/search?key={YOUR_API_KEY}&query={query}&facets={facets}
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. Property names can
+        also be in the format of "property:count", where "count" is the number of facets that will be returned for a property
+        (i.e. "country:100" to get the top 100 countries for a search query). Visit the Shodan website''s Facet Analysis page
+        for an up-to-date list of available facets: Explore Facets'
+      - 'page (optional): [Integer] The page number to page through results 100 at a time (default: 1). Past page 100, request
+        pages in order.'
+      - 'minify (optional): [Boolean] True or False; whether or not to truncate some of the larger fields, such as http.html.
+        Removed fields are listed in metadata.truncated of each banner (default: True)'
+      - 'fields (optional): [String] Comma-separated list of fields to return in the search results. Example: tags,http.title,http.favicon.hash'
+      Examples:
+      - 5b0f8b9ad114adacc149c0b046bbaa0fecfc346ef8814840efd9d7ddf242bd4f
+    GET /shodan/host/search/facets:
+      Response:
+      - This method returns a list of facets that can be used to get a breakdown of the top values for a property.
+      Parameters:
+      - https://api.shodan.io/shodan/host/search/facets?key={YOUR_API_KEY}
+      Examples:
+      - 2b545ce87cfd66c7b78160099c761f75142c59e38a98ce4b625b1b01cf823bf0
+    GET /shodan/host/search/filters:
+      Response:
+      - This method returns a list of search filters that can be used in the search query.
+      Parameters:
+      - https://api.shodan.io/shodan/host/search/filters?key={YOUR_API_KEY}
+      Examples:
+      - f5f6ddf0eb8cb0cb9b51526568781241fb58b38849635465e37441a2f3c694e4
+    GET /shodan/host/search/tokens:
+      Other documentation:
+      - This method lets you determine which filters are being used by the query string and what parameters were provided
+        to the filters.
+      Parameters:
+      - https://api.shodan.io/shodan/host/search/tokens?key={YOUR_API_KEY}&query={query}
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      Permissions:
+      - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
+        the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
+        search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
+        with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
+        and Enterprise plans). List of Filters'
+      Examples:
+      - 754afdae764bf79d28cc77b1f802775b3847ca7f288e5b7544c13fea4b80a8cf
+    GET /shodan/ports:
+      Response:
+      - This method returns a list of port numbers that the crawlers are looking for.
+      Parameters:
+      - https://api.shodan.io/shodan/ports?key={YOUR_API_KEY}
+      Examples:
+      - b355aea5f7bcb7b7916e0c9768bcb24055363d3b7313c825c6db6c4ea02bc5a2
+    GET /shodan/protocols:
+      Response:
+      - This method returns an object containing all the protocols that can be used when launching an Internet scan.
+      Parameters:
+      - https://api.shodan.io/shodan/protocols?key={YOUR_API_KEY}
+      Examples:
+      - b909d3c8483f3ad2d76153c5ea9345bc5a926e66f16b2b71e5efd6168413da42
+    POST /shodan/scan:
+      Other documentation:
+      - Use this method to request Shodan to crawl a network.
+      Credits:
+      - 'This method uses API scan credits: 1 IP consumes 1 scan credit. You must have a paid API plan (either one-time payment
+        or subscription) in order to use this method.'
+      Permissions:
+      - 'This method uses API scan credits: 1 IP consumes 1 scan credit. You must have a paid API plan (either one-time payment
+        or subscription) in order to use this method.'
+      Parameters:
+      - https://api.shodan.io/shodan/scan?key={YOUR_API_KEY}
+      - 'ips: [String] A comma-separated list of IPs or netblocks (in CIDR notation) that should get crawled.'
+      - 'service: [Array] A list of services that should get scanned, where a service is defined as a [port, protocol].'
+      Examples:
+      - ef349837ff5af5be0ffbe05ed1f4c422747c05d94a720a6491f7435243eb3cc0
+      - 2cf0bdc4dedf2e91b861c3ab075deb003973d99bbf2011b4a23df732d33db7e3
+    POST /shodan/scan/internet:
+      Other documentation:
+      - Use this method to request Shodan to crawl the Internet for a specific port.
+      Permissions:
+      - This method is restricted to security researchers and companies with a Shodan Enterprise Data license. To apply for
+        access to this method as a researcher, please email jmath@shodan.io with information about your project. Access is
+        restricted to prevent abuse.
+      Parameters:
+      - https://api.shodan.io/shodan/scan/internet?key={YOUR_API_KEY}
+      - 'port: [Integer] The port that Shodan should crawl the Internet for.'
+      - 'protocol: [String] The name of the protocol that should be used to interrogate the port. See /shodan/protocols for
+        a list of supported protocols.'
+      Examples:
+      - 2a305a9d1662bc31bc91b54de5f443112591eaab2e1ce57bfb4d7b1d8b773c1d
+    GET /shodan/scans:
+      Response:
+      - Returns a listing of all the on-demand scans that are currently active on the account.
+      Parameters:
+      - https://api.shodan.io/shodan/scans?key={YOUR_API_KEY}
+      Examples:
+      - 02a0d73fc2512e58c5ab5d56d6d913151b481cedbe674912d6877af2347fe473
+    GET /shodan/scan/{id}:
+      Other documentation:
+      - SUBMITTING
+      - QUEUE
+      - PROCESSING
+      - DONE
+      Parameters:
+      - https://api.shodan.io/shodan/scan/{id}?key={YOUR_API_KEY}
+      - 'id: [String] The unique scan ID that was returned by /shodan/scan.'
+      Examples:
+      - 8144f330fd285794a0072566111f418419d70908bd261b7b75ab56cf154b1be9
+    POST /shodan/alert:
+      Other documentation:
+      - Use this method to create a network alert for a defined IP/ netblock which can be used to subscribe to changes/ events
+        that are discovered within that range.
+      Parameters:
+      - https://api.shodan.io/shodan/alert?key={YOUR_API_KEY}
+      - 'The alert is created by sending a JSON encoded object that has the structure:'
+      - '{ "name": {name}, "filters": { "ip": {ip}, }, "expires": {expires}, }'
+      - 'name: [String] The name to describe the network alert.'
+      - 'filters: [Object] An object specifying the criteria that an alert should trigger. The only supported option at the
+        moment is the "ip" filter.'
+      - 'filters.ip: [String] A list of IPs or network ranges defined using CIDR notation.'
+      - 'expires (optional): [Integer] Number of seconds that the alert should be active.'
+      Examples:
+      - 361ee68ee4cb7e7df29ee0fafbaa3bb0bbbc2b290f47a98df535959de211db56
+    GET /shodan/alert/{id}/info:
+      Response:
+      - Returns the information about a specific network alert.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/info?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      Examples:
+      - 2a21bbf391ccd01167b8b5c56991426f19487b0f948d67c861dad788ddc527da
+    DELETE /shodan/alert/{id}:
+      Other documentation:
+      - Remove the specified network alert.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      Examples:
+      - 2f7813708519652b7835eec2c549c9400baf93df7e1525fce354f5676333d426
+    POST /shodan/alert/{id}:
+      Other documentation:
+      - Use this method to edit a network alert with a new list of IPs/ networks to keep track of.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}?key={YOUR_API_KEY}
+      - 'The alert is edited by sending a JSON encoded object that has the structure:'
+      - '{ "filters": { "ip": {ip}, }, }'
+      - 'filters: [Object] An object specifying the criteria that an alert should trigger. The only supported option at the
+        moment is the "ip" filter.'
+      - 'filters.ip: [String] A list of IPs or network ranges defined using CIDR notation.'
+      Examples:
+      - 1da0b4eba30029df9008a4696419ccc2ab58597253fefb9d9455de847226f992
+    GET /shodan/alert/info:
+      Response:
+      - Returns a listing of all the network alerts that are currently active on the account.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/info?key={YOUR_API_KEY}
+      Examples:
+      - 7feef49701ace7b1cffd34c1471fe0e307ee6f6cba23ad834fcc5981bdbfe50a
+    GET /shodan/alert/triggers:
+      Response:
+      - Returns a list of all the triggers that can be enabled on network alerts.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/triggers?key={YOUR_API_KEY}
+      Examples:
+      - c271fd137b755f60bb5d06e33715e8f8bbfc7787b2e3559c67af74a947d142d1
+    PUT /shodan/alert/{id}/trigger/{trigger}:
+      Other documentation:
+      - Get notifications when the specified trigger is met.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/trigger/{trigger}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'trigger: [String] Comma-separated list of trigger names'
+      Examples:
+      - 08b106e875ec647ea93fb012f0a1d09e56b504e8869dd3fdda17f9d211adaedd
+    DELETE /shodan/alert/{id}/trigger/{trigger}:
+      Other documentation:
+      - Stop getting notifications for the specified trigger.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/trigger/{trigger}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'trigger: [String] Comma-separated list of trigger names'
+      Examples:
+      - aa5b9be5965356a43fe50e1648c5a86fc134cf6ba06eb782d024652d15488c3c
+    PUT /shodan/alert/{id}/trigger/{trigger}/ignore/{service}:
+      Other documentation:
+      - Ignore the specified service when it is matched for the trigger.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/trigger/{trigger}/ignore/{service}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'trigger: [String] Trigger name'
+      - 'service: [String] Service specified in the format "ip:port" (ex. "1.1.1.1:80"'
+      Examples:
+      - 94fd41cad8a8c47a1ca49e2ac09e824b101f82d2861410f79d34cea4b3bfd2bb
+    DELETE /shodan/alert/{id}/trigger/{trigger}/ignore/{service}:
+      Other documentation:
+      - Start getting notifications again for the specified trigger.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/trigger/{trigger}/ignore/{service}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'trigger: [String] Trigger name'
+      - 'service: [String] Service specified in the format "ip:port" (ex. "1.1.1.1:80"'
+      Examples:
+      - 839d5a89c8495be3194c44b28d8530d0300743e9bd7e7e134364e7338f5fe0cf
+    PUT /shodan/alert/{id}/notifier/{notifier_id}:
+      Other documentation:
+      - Add the specified notifier to the network alert. Notifications are only sent if triggers have also been enabled. For
+        each created user, there is a default notifier which will sent via email.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/notifier/{notifier_id}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'notifier_id: [String] Notifier ID'
+      Examples:
+      - 197e94cdb8b027d040fda0d0e8649b3e0fc6ef943927a58d001170def1a9275e
+    DELETE /shodan/alert/{id}/notifier/{notifier_id}:
+      Other documentation:
+      - Remove the notification service from the alert. Notifications are only sent if triggers have also been enabled.
+      Parameters:
+      - https://api.shodan.io/shodan/alert/{id}/notifier/{notifier_id}?key={YOUR_API_KEY}
+      - 'id: [String] Alert ID'
+      - 'notifier_id: [String] Notifier ID'
+      Examples:
+      - 8d1afd752f8f27390d73b8672b180eae3c9f0971efdb120e240a271143b73c35
+    GET /notifier:
+      Other documentation:
+      - Get a list of all the notifiers that the user has created.
+      Parameters:
+      - https://api.shodan.io/notifier?key={YOUR_API_KEY}
+      Examples:
+      - 2bbd0191c96759c8af615793b9bfa0db5030b7db4764bd650b50539d4f5616d9
+    GET /notifier/provider:
+      Other documentation:
+      - Get a list of all the notification providers that are available and the parameters to submit when creating them.
+      Parameters:
+      - https://api.shodan.io/notifier/provider?key={YOUR_API_KEY}
+      Examples:
+      - e068e6874bf57afcc94ebf55ace45382ba661df7c9114e7b7f2af55f3405e07f
+    POST /notifier:
+      Other documentation:
+      - Use this method to create a new notification service endpoint that Shodan services can send notifications through.
+      Parameters:
+      - https://api.shodan.io/notifier?key={YOUR_API_KEY}
+      - 'provider: [String] Provider name as returned by /notifier/provider'
+      - 'description: [String] Description of the notifier'
+      - '**args: [String] Arguments required by the provider'
+      Examples:
+      - 722872a636be560b5ee2ccb5e58a2a9ac5e71e8b5ad5e988f456134de57a58e1
+    DELETE /notifier/{id}:
+      Other documentation:
+      - Remove the notification service created for the user.
+      Parameters:
+      - https://api.shodan.io/notifier/{id}?key={YOUR_API_KEY}
+      - 'id: [String] Notifier ID'
+      Examples:
+      - 22811a554b42051631b5c0c590779582a4ec442e1bea6becf2ac26eb3b07764c
+    GET /notifier/{id}:
+      Other documentation:
+      - Use this method to create a new notification service endpoint that Shodan services can send notifications through.
+      Parameters:
+      - https://api.shodan.io/notifier/{id}?key={YOUR_API_KEY}
+      - 'id: [String] Notifier ID'
+      Examples:
+      - 0578405763e997fe273181df1cf1eb062b3e37dbfd401abadb39db147c6152cf
+    PUT /notifier/{id}:
+      Other documentation:
+      - Use this method to update the parameters of a notifier.
+      Parameters:
+      - https://api.shodan.io/notifier/{id}?key={YOUR_API_KEY}
+      - The parameters depend on the type of notification service that is being created. To get a list of parameters for a
+        provider us the /notifier/provider endpoint.
+      - 'id: [String] Notifier ID'
+      - '**args: [String] Arguments required by the provider'
+      Examples:
+      - 249a306f97f4234dd18b631a391641eb4e50cafefae50611ec4defe7bd3e3109
+    GET /shodan/query:
+      Other documentation:
+      - Use this method to obtain a list of search queries that users have saved in Shodan.
+      Parameters:
+      - https://api.shodan.io/shodan/query?key={YOUR_API_KEY}
+      - 'page (optional): [Integer] Page number to iterate over results; each page contains 10 items'
+      - 'sort (optional): [String] Sort the list based on a property. Possible values are: votes, timestamp'
+      - 'order (optional): [String] Whether to sort the list in ascending or descending order. Possible values are: asc, desc'
+      Examples:
+      - f43f659cae47087eeaf86909dd77eebc2e4a779fa4d28270782c96f2e5db54d4
+    GET /shodan/query/search:
+      Other documentation:
+      - Use this method to search the directory of search queries that users have saved in Shodan.
+      Parameters:
+      - https://api.shodan.io/shodan/query/search?key={YOUR_API_KEY}
+      - 'query: [String] What to search for in the directory of saved search queries.'
+      - 'page (optional): [Integer] Page number to iterate over results; each page contains 10 items'
+      Examples:
+      - c3d6bd2f95385175b7a6d313e127358d664519882a23f645d6e91f627da55ca0
+    GET /shodan/query/tags:
+      Other documentation:
+      - Use this method to obtain a list of popular tags for the saved search queries in Shodan.
+      Parameters:
+      - https://api.shodan.io/shodan/query/tags?key={YOUR_API_KEY}
+      - 'size (optional): [Integer] The number of tags to return (default: 10).'
+      Examples:
+      - 95fb764fdbd47db018f47969b770079483a341d8fce9de31d0bac6f71548a9df
+    GET /shodan/data:
+      Permissions:
+      - Bulk Data Enterprise
+      Other documentation:
+      - Use this method to see a list of the datasets that are available for download.
+      Parameters:
+      - https://api.shodan.io/shodan/data?key={YOUR_API_KEY}
+      Examples:
+      - 8c1833f29569b2a26da097016cae018958539b81f56ec0b9bf9651b3d4b54b17
+    GET /shodan/data/{dataset}:
+      Permissions:
+      - Bulk Data Enterprise
+      Other documentation:
+      - Get a list of files that are available for download from the provided dataset.
+      Parameters:
+      - https://api.shodan.io/shodan/data/{dataset}?key={YOUR_API_KEY}
+      - 'dataset: [String] Name of the dataset'
+      Examples:
+      - 4e72428cb589456e7e06bafc403ad4093dd31d085d54a32a4d932ab132cf838d
+    GET /org:
+      Permissions:
+      - Manage Organization Enterprise
+      Other documentation:
+      - Get information about your organization such as the list of its members, upgrades, authorized domains and more.
+      Parameters:
+      - https://api.shodan.io/org?key={YOUR_API_KEY}
+      Examples:
+      - c8cc7befc2d2f87dd8f7ec93fc03caa3fee04b3ff1898776a516a24190ccf5d8
+    PUT /org/member/{user}:
+      Permissions:
+      - Manage Organization Enterprise
+      Other documentation:
+      - Add a Shodan user to the organization and upgrade them.
+      Parameters:
+      - https://api.shodan.io/org/member/{user}?key={YOUR_API_KEY}
+      - 'user: [String] Username or email of the Shodan user'
+      - 'notify (optional): [Boolean] Whether or not to send an email notification'
+      Examples:
+      - ba94b33839394d3b08b14eafac5c20f245b19e79a8a48963584ebdee3548970c
+    DELETE /org/member/{user}:
+      Permissions:
+      - Manage Organization Enterprise
+      Other documentation:
+      - Remove and downgrade the provided member from the organization.
+      Parameters:
+      - https://api.shodan.io/org/member/{user}?key={YOUR_API_KEY}
+      - 'user: [String] Username or email of the Shodan user'
+      Examples:
+      - d4a149b537c4e0dde0d62bb34e58d7ffb055d634b358deaba2aed8f2fa9012d4
+    GET /account/profile:
+      Response:
+      - Returns information about the Shodan account linked to this API key.
+      Parameters:
+      - https://api.shodan.io/account/profile?key={YOUR_API_KEY}
+      Examples:
+      - 98d6a397b0b8ed952bbd7f540094a34ad0f283dd453ef29150991e1809923282
+    GET /dns/domain/{domain}:
+      Credits:
+      - Get all the subdomains and other DNS entries for the given domain. Uses 1 query credit per lookup.
+      Parameters:
+      - https://api.shodan.io/dns/domain/{domain}?key={YOUR_API_KEY}
+      - 'domain: [String] Domain name to lookup; example "cnn.com"'
+      - 'history (optional): [Boolean] True if historical DNS data should be included in the results (default: False)'
+      - 'type (optional): [String] DNS type, possible values are: A, AAAA, CNAME, NS, SOA, MX, TXT'
+      - 'page (optional): [Integer] The page number to page through results 100 at a time (default: 1)'
+      Examples:
+      - d663e7d3dcc5d04df4575ebca8f04652e36058fe946241d3c5367d4c8f8b8fc3
+    GET /dns/resolve:
+      Other documentation:
+      - Look up the IP address for the provided list of hostnames.
+      Parameters:
+      - https://api.shodan.io/dns/resolve?hostnames={hostnames}&key={YOUR_API_KEY}
+      - 'hostnames: [String] Comma-separated list of hostnames; example "google.com,bing.com"'
+      Examples:
+      - 2573034aa85b48780fc903b20822315db0ae87e371e64c5b86ca3939a8e28e50
+    GET /dns/reverse:
+      Other documentation:
+      - Look up the hostnames that have been defined for the given list of IP addresses.
+      Parameters:
+      - https://api.shodan.io/dns/reverse?ips={ips}&key={YOUR_API_KEY}
+      - 'ips: [String] Comma-separated list of IP addresses; example "74.125.227.230,204.79.197.200"'
+      Examples:
+      - a75fc58537e255286709802f31855b19874adb2e17330f4a52de80caeabbb234
+    GET /tools/httpheaders:
+      Other documentation:
+      - Shows the HTTP headers that your client sends when connecting to a webserver.
+      Parameters:
+      - https://api.shodan.io/tools/httpheaders?key={YOUR_API_KEY}
+      Examples:
+      - ae04e5456a9c39ac4e47a500c9fb285ea7d1aa8e4bfa9548c82f1a34684d8021
+    GET /tools/myip:
+      Other documentation:
+      - Get your current IP address as seen from the Internet.
+      Parameters:
+      - https://api.shodan.io/tools/myip?key={YOUR_API_KEY}
+      Examples:
+      - 390712fd228aed5a193a29dfc390bedde2b09b57cb7737985a8b634ca8fc2800
+    GET /api-info:
+      Permissions:
+      - Returns information about the API plan belonging to the given API key.
+      - Membership
+      - Enterprise
+      Response:
+      - Returns information about the API plan belonging to the given API key.
+      - A non-200 status code in the response indicates an error occurred. Along with a non-200 error code, the error response
+        will also include a message containing the reason for the failure.
+      Parameters:
+      - https://api.shodan.io/api-info?key={YOUR_API_KEY}
+      Examples:
+      - 79f5a764ac9759aea30e468b95291227c041cff887230af631e42d3193148bfc
+      - 93afb086f3748df5996ec9d4076902c8c4830aaf54301698e36b1e2ace4946cf
+      Other documentation:
+      - Monitor
+      - Search Engine
+      - Developer API
+      - Maps
+      - Bulk Data
+      - Images
+      - Snippets
+      - support@shodan.io
+      - Shodan ® - All rights reserved
+      Credits:
+      - Membership
+      - API Subscriptions
+      - Enterprise
+  streaming:
+    GET /shodan/banners:
+      Permissions:
+      - Data Streams Enterprise
+      Other documentation:
+      - This stream provides ALL of the data that Shodan collects. Use this stream if you need access to everything and/ or
+        want to store your own Shodan database locally. If you only care about specific ports, please use the Ports stream.
+      Parameters:
+      - https://stream.shodan.io/shodan/banners?key={YOUR_API_KEY}
+      Examples:
+      - 7af663aa48715bcdc2f10b949cdfa1e8aea85588f84575a5e59774c6c67e8a1b
+    GET /shodan/asn/{asn}:
+      Permissions:
+      - Data Streams Enterprise
+      Other documentation:
+      - This stream provides a filtered, bandwidth-saving view of the Banners stream in case you are only interested in devices
+        located in certain ASNs.
+      Parameters:
+      - https://stream.shodan.io/shodan/asn/{asn}?key={YOUR_API_KEY}
+      - 'asn: [String] Comma-separated list of ASNs; example "3303,32475"'
+      Examples:
+      - e37d4f96929b2679a73094c9a2b74fae3c7a6411b39d6fed5cbc25065a28cb6f
+    GET /shodan/countries/{countries}:
+      Permissions:
+      - Data Streams Enterprise
+      Other documentation:
+      - This stream provides a filtered, bandwidth-saving view of the Banners stream in case you are only interested in devices
+        located in certain countries.
+      Parameters:
+      - https://stream.shodan.io/shodan/countries/{countries}?key={YOUR_API_KEY}
+      - 'countries: [String] Comma-separated list of countries indicated by their 2 letter code; example "DE,US"'
+      Examples:
+      - e18676bad4e1ad149650de037d5ba572fb1f224de008c01fd1ff7d73f47b500e
+    GET /shodan/ports/{ports}:
+      Permissions:
+      - Data Streams Enterprise
+      Response:
+      - Only returns banner data for the list of specified ports. This stream provides a filtered, bandwidth-saving view of
+        the Banners stream in case you are only interested in a specific list of ports.
+      Parameters:
+      - https://stream.shodan.io/shodan/ports/{ports}?key={YOUR_API_KEY}
+      - 'ports: [String] Comma-separated list of ports; example "22,443"'
+      Examples:
+      - 411e06dbfbb72a9e88deb1d16e32646d8665b8fb7488952b475280f5383318ce
+    GET /shodan/vulns/{vulns}:
+      Permissions:
+      - Data Streams Enterprise
+      Response:
+      - Only returns banner data for the list of specified vulnerabilities. This stream provides a filtered, bandwidth-saving
+        view of the Banners stream in case you are only interested in a specific list of vulnerabilities.
+      Parameters:
+      - https://stream.shodan.io/shodan/vulns/{vulns}?key={YOUR_API_KEY}
+      - 'vulns: [String] Comma-separated list of case-insensitive vulnerabilities; example "CVE-2017-7679,CVE-2018-15919"'
+      Examples:
+      - 358f4ab5fbe2e1190a2fcf00fccfc1c15f6a997750f0f77e2a2021370036c367
+    GET /shodan/custom:
+      Permissions:
+      - Data Streams Enterprise
+      Response:
+      - Only returns banner data for the specified query. This stream provides a filtered, bandwidth-saving view of the Banners
+        stream in case you are only interested in banners matching a specific query. It generally follows the query syntax
+        of the main search engine except that here the query is case-sensitive! The list of available keys can be found at
+        Search Filters. Put a "-" or "!" before the key to negate the filter terms.
+      Parameters:
+      - https://stream.shodan.io/shodan/custom/query={query}?key={YOUR_API_KEY}
+      - 'query: [String] Space-separated list of case-sensitive key:value filters or data query; example "port:8080,443",
+        "port:22 SSH-2.0-OpenSSH_6.4", "!country:VN"'
+      Examples:
+      - 9c37be3bec0ea5ee405b3b138251bff857169597d8bf5f2fd42cc9eff7e91e08
+    GET /shodan/alert:
+      Other documentation:
+      - Subscribe to banners discovered on all IP ranges described in the network alerts. The network alerts are renewed periodically
+        every 1 hour.
+      Parameters:
+      - https://stream.shodan.io/shodan/alert?key={YOUR_API_KEY}
+      Examples:
+      - f457ce0f0fb2131c847b5e2377358de2c108f1bc1c443755504b9f43173a96bc
+    GET /shodan/alert/{id}:
+      Other documentation:
+      - Subscribe to banners discovered on the IP range defined in a specific network alert. The network alert is renewed
+        periodically every 1 hour.
+      - Monitor
+      - Search Engine
+      - Developer API
+      - Maps
+      - Bulk Data
+      - Images
+      - Snippets
+      - support@shodan.io
+      - Shodan ® - All rights reserved
+      Parameters:
+      - https://stream.shodan.io/shodan/alert/{id}?key={YOUR_API_KEY}
+      - 'id: [String] The unique ID of the network alert; example "OYPRB8IR9Z35AZPR"'
+      Examples:
+      - 71a9d384468d6d9fd66b820f54aabef478031e7fc4fc03ed7118d8a146deb70a
+      Credits:
+      - Membership
+      - API Subscriptions
+      - Enterprise
+      Permissions:
+      - Membership
+      - Enterprise
+  trends:
+    GET /api/v1/search:
+      Permissions:
+      - Historical Data Enterprise
+      Other documentation:
+      - Get breakdown of historical results aggregate by facet field.
+      Parameters:
+      - https://trends.shodan.io/api/v1/search?query={query}&facets={facets}&key={YOUR_API_KEY}
+      - 'query: [String] Search query used to search the historical database, e.g. product:nginx'
+      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. e.g. country'
+      Examples:
+      - fcc10169a0206a4480644af492c0a6b9b314ae111a9330ba893ae83b2c900cde
+    GET /api/v1/search/filters:
+      Permissions:
+      - Historical Data Enterprise
+      Response:
+      - This method returns a list of search filters that can be used in the search query.
+      Parameters:
+      - https://trends.shodan.io/api/v1/search/filters?key={YOUR_API_KEY}
+      Examples:
+      - fbbc2806139d788659ef4339632e92c393196ec326534dce8952be5161b91f86
+    GET /api/v1/search/facets:
+      Permissions:
+      - Historical Data Enterprise
+      - Membership
+      - Enterprise
+      Response:
+      - This method returns a list of facets that can be used to get a breakdown of the top values for a property.
+      Parameters:
+      - https://trends.shodan.io/api/v1/search/facets?key={YOUR_API_KEY}
+      Examples:
+      - 45620ef97a2b06348159dae2a4c411020dbaf0568e556f81e886b1a5cd918184
+      Other documentation:
+      - Monitor
+      - Search Engine
+      - Developer API
+      - Maps
+      - Bulk Data
+      - Images
+      - Snippets
+      - support@shodan.io
+      - Shodan ® - All rights reserved
+      Credits:
+      - Membership
+      - API Subscriptions
+      - Enterprise
+  exploits:
+    GET /search:
+      Other documentation:
+      - Search across a variety of data sources for exploits and use facets to get summary information.
+      Parameters:
+      - https://exploits.shodan.io/api/search?query={query}&key={YOUR_API_KEY}
+      - 'query: [String] Search query used to search the database of known exploits. Possible search filters are:'
+      - author
+      - The author of the exploit/ vulnerability.
+      - bid
+      - The Bugtraq ID for the exploit.
+      - code
+      - The actual code of the exploit.
+      - cve
+      - The Common Vulnerability and Exposures ID for the exploit.
+      - date
+      - When the exploit was released.
+      - description
+      - The description of the exploit, how it works and where it applies.
+      - msb
+      - The Microsoft Security Bulletin ID for the exploit.
+      - osvdb
+      - The Open Source Vulnerability Database ID for the exploit.
+      - platform
+      - The operating system that the exploit targets.
+      - port
+      - The port number for the affected service if the exploit is remote.
+      - title
+      - The title or short description for the exploit if available.
+      - type
+      - 'The category of exploit, possible values are: dos exploit local remote shellcode webapps'
+      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. The following facets
+        are currently supported: author platform port source type'
+      - 'page (optional): [Integer] The page number to page through results 100 at a time.'
+      Examples:
+      - ccef4bf2607332a219384cb88c240d1d5cdbdd5339f9fbfaa370bd98d35f32e7
+    GET /count:
+      Response:
+      - This method behaves identical to the "/search" method with the difference that it doesn't return any results.
+      Parameters:
+      - https://exploits.shodan.io/api/count?query={query}&key={YOUR_API_KEY}
+      - 'query: [String] Search query used to search the database of known exploits.'
+      - author
+      - The author of the exploit/ vulnerability.
+      - bid
+      - The Bugtraq ID for the exploit.
+      - code
+      - The actual code of the exploit.
+      - cve
+      - The Common Vulnerability and Exposures ID for the exploit.
+      - date
+      - When the exploit was released.
+      - description
+      - The description of the exploit, how it works and where it applies.
+      - msb
+      - The Microsoft Security Bulletin ID for the exploit.
+      - osvdb
+      - The Open Source Vulnerability Database ID for the exploit.
+      - platform
+      - The operating system that the exploit targets.
+      - port
+      - The port number for the affected service if the exploit is remote.
+      - title
+      - The title or short description for the exploit if available.
+      - type
+      - 'The category of exploit, possible values are: dos exploit local remote shellcode webapps'
+      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. The following facets
+        are currently supported: author platform port source type'
+      Examples:
+      - 6732f5b2e4447e1533a16d20fcfe640a10baaa75eb04d64670d566f8045e3e0d
+      Other documentation:
+      - Monitor
+      - Search Engine
+      - Developer API
+      - Maps
+      - Bulk Data
+      - Images
+      - Snippets
+      - support@shodan.io
+      - Shodan ® - All rights reserved
+      Credits:
+      - Membership
+      - API Subscriptions
+      - Enterprise
+      Permissions:
+      - Membership
+      - Enterprise

@@ -44,18 +44,19 @@ Include the version, platform, command structure with secrets removed, exit code
 
 The weekly official-documentation job retries transient network and selected HTTP failures up to three times.
 Permanent failures or invalid documents fail without replacing the accepted snapshot. Each run publishes an
-`official-documentation-review` artifact containing the report and candidate snapshot.
+`official-documentation-review` artifact containing the report, candidate snapshot, and operation review baseline.
 
 When upstream content changes, the job maintains one PR from `automation/official-documentation`. Its write
-permissions are limited to repository contents and PRs; the commit allowlist contains the canonical snapshot,
-the coverage manifest, and generated platform copies. The preparation helper changes only the manifest retrieval
-date, preserving implementation and test claims. New operations therefore leave coverage checks failing until
-someone implements and reviews the new contract. No content or retrieval-date-only change means no update PR.
+permissions are limited to repository contents and PRs. The commit allowlist contains the canonical snapshot,
+the review baseline, the coverage manifest, and generated platform copies. The preparation helper changes only
+the manifest retrieval date, preserving implementation and test claims. New operations leave coverage checks failing until
+someone implements and reviews the new contract. A retrieval-date-only change does not create an update PR.
 A successfully created review PR handles drift without a repeated red scheduled job; fetch or PR-creation errors
 still fail visibly. The report and candidate artifact are uploaded even after failure.
 
-Review changed official sources even when all method/path pairs match: hashes cannot distinguish parameter,
-permission, credit, and response-contract changes. Documentation PRs are never automatically merged. GitHub may
+The report shows changes to parameters, permissions, credits, and responses by operation. It lists added, removed,
+or modified example blocks separately. Review the upstream pages for changes outside the extracted sections and
+for API compatibility. Documentation PRs are never automatically merged. GitHub may
 require approval before running PR checks created by `GITHUB_TOKEN`; approve those checks during human review.
 Do not bypass the required checks or add a personal token merely to remove this review step.
 
