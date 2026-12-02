@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -9,6 +10,8 @@ import zipfile
 from pathlib import Path
 
 import httpx
+
+from shodan_skill import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,7 +37,7 @@ def test_wheel_build_and_contents_are_offline(tmp_path: Path) -> None:
             "shodan_skill/commands/validation.py",
         } <= names
         assert not any(name.startswith("tests/") for name in names)
-        entry_points = archive.read("shodan_skill-2.0.1.dist-info/entry_points.txt").decode()
+        entry_points = archive.read(f"shodan_skill-{__version__}.dist-info/entry_points.txt").decode()
         assert "shodan-skill = shodan_skill.cli:main" in entry_points
 
 
@@ -84,9 +87,12 @@ def test_wheel_installs_and_runs_from_an_isolated_environment_offline(tmp_path: 
     scripts = environment / ("Scripts" if os.name == "nt" else "bin")
     python = scripts / ("python.exe" if os.name == "nt" else "python")
     console = scripts / ("shodan-skill.exe" if os.name == "nt" else "shodan-skill")
-    clean_env = os.environ.copy()
+    clean_env = {name: value for name, value in os.environ.items() if not name.startswith("SHODAN_")}
     clean_env.pop("PYTHONPATH", None)
     clean_env["PYTHONNOUSERSITE"] = "1"
+    home = tmp_path / "home"
+    home.mkdir()
+    clean_env.update(HOME=str(home), USERPROFILE=str(home))
     site_result = subprocess.run(
         [str(python), "-c", "import site; print(site.getsitepackages()[0])"],
         cwd=tmp_path,
@@ -122,7 +128,7 @@ def test_wheel_installs_and_runs_from_an_isolated_environment_offline(tmp_path: 
     assert install_result.returncode == 0, install_result.stderr
     assert console.is_file()
 
-    for option, expected in (("--help", "Portable CLI"), ("--version", "shodan-skill 2.0.1")):
+    for option, expected in (("--help", "Portable CLI"), ("--version", f"shodan-skill {__version__}")):
         result = subprocess.run(
             [str(console), option],
             cwd=tmp_path,
@@ -134,6 +140,22 @@ def test_wheel_installs_and_runs_from_an_isolated_environment_offline(tmp_path: 
         assert result.returncode == 0, result.stderr
         assert expected in result.stdout
         assert result.stderr == ""
+
+    doctor = subprocess.run(
+        [str(console), "--output", "json", "doctor"],
+        cwd=tmp_path,
+        env=clean_env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert doctor.returncode == 0, doctor.stderr
+    assert doctor.stderr == ""
+    report = json.loads(doctor.stdout)
+    assert report["ok"] is True
+    assert report["meta"]["command"] == "doctor"
+    assert report["data"]["version"] == __version__
+    assert report["data"]["key_source"] == "missing"
 
     location = subprocess.run(
         [

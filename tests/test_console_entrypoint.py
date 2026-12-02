@@ -6,6 +6,8 @@ import subprocess
 import sysconfig
 from pathlib import Path
 
+from shodan_skill import __version__
+
 
 def console_path() -> Path:
     suffix = ".exe" if os.name == "nt" else ""
@@ -32,7 +34,7 @@ def test_installed_console_help_and_version(tmp_path: Path) -> None:
     assert "Portable CLI" in help_result.stdout
     version_result = run_console("--version", home=tmp_path)
     assert version_result.returncode == 0
-    assert version_result.stdout.strip() == "shodan-skill 2.0.1"
+    assert version_result.stdout.strip() == f"shodan-skill {__version__}"
 
 
 def test_installed_console_group_help_is_local_and_shows_subcommands(tmp_path: Path) -> None:

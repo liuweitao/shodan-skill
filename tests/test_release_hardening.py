@@ -8,6 +8,7 @@ import yaml
 from packaging.requirements import Requirement
 
 from scripts.verify_release import package_versions, verify_release
+from shodan_skill import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 PINNED_ACTION = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
@@ -40,8 +41,8 @@ def _write_release_fixture(root: Path, project_version: str, package_version: st
 
 
 def test_release_versions_match_and_helper_supports_python_310() -> None:
-    assert package_versions() == ("2.0.1", "2.0.1")
-    assert verify_release(tag="v2.0.1") == []
+    assert package_versions() == (__version__, __version__)
+    assert verify_release(tag=f"v{__version__}") == []
     source = ROOT.joinpath("scripts", "verify_release.py").read_text(encoding="utf-8")
     assert "import tomllib" not in source
 
@@ -62,7 +63,6 @@ def test_release_verifier_rejects_mismatch_bad_shape_and_wrong_tag(tmp_path: Pat
 
 def test_project_metadata_exposes_security_and_release_inputs() -> None:
     pyproject = ROOT.joinpath("pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "2.0.1"' in pyproject
     assert 'Security = "https://github.com/liuweitao/shodan-skill/security/policy"' in pyproject
     # Validate the installed release contract without freezing Dependabot's version range.
     release_requirements = [Requirement(value) for value in requires("shodan-skill") or []]
@@ -154,6 +154,8 @@ def test_supply_chain_and_documentation_workflows_have_expected_gates() -> None:
         step for step in github_job["steps"] if step.get("name") == "Publish the verified GitHub Release"
     )
     assert github_release_step["env"]["GH_REPO"] == "${{ github.repository }}"
+    assert any(step.get("uses", "").startswith("actions/checkout@") for step in github_job["steps"])
+    assert '--notes-file "$notes"' in github_release_step["run"]
     python_distributions = next(
         step for step in build_job["steps"] if step.get("with", {}).get("name") == "shodan-skill-python-distributions"
     )
