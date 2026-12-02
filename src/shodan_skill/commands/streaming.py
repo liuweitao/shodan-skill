@@ -68,6 +68,7 @@ def run_stream(
                     )
                     continue
                 write_payload(success_envelope(item, command, secrets=secrets), stdout, stream_output)
+                stdout.flush()
                 emitted += 1
                 if emitted >= args.limit:
                     return
