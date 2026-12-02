@@ -103,11 +103,12 @@ Every stream supports `--limit`, `--stream-format`, `--debug`, `--reconnect`, an
 | `shodan-skill org member add USER` | `--[no-]notify` |
 | `shodan-skill org member remove USER` | Destructive |
 
-## Local references
+## Local commands
 
 | Command | Result |
 |---|---|
 | `shodan-skill reference filters` | Current official filter reference link |
 | `shodan-skill reference datapedia` | Datapedia overview, schema, and changelog links |
+| `shodan-skill doctor` | Effective configuration and key source, checked offline |
 
 Mutation commands also accept strict-mode compatibility flags where applicable. Run leaf help for the exact contract supported by your installed version.

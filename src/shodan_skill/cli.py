@@ -8,6 +8,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, NoReturn, TextIO, cast
+from urllib.parse import urlsplit
 
 from shodan_skill import __version__
 from shodan_skill.commands import execute, run_stream
@@ -67,7 +68,8 @@ from shodan_skill.errors import (
     UsageError,
 )
 from shodan_skill.output import error_envelope, success_envelope, write_payload
-from shodan_skill.safety import OperationPreview, require_confirmation, resolve_safety_mode
+from shodan_skill.redaction import redact
+from shodan_skill.safety import OperationPreview, SafetyMode, require_confirmation, resolve_safety_mode
 from shodan_skill.transport import HttpTransport
 
 TransportFactory = Callable[[Settings], HttpTransport]
@@ -181,6 +183,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _runtime_options(parser)
     groups = parser.add_subparsers(dest="group", required=True)
+    _leaf(groups, "doctor", help="Inspect effective configuration offline")
 
     host = _leaf(groups, "host", help="Host intelligence")
     host_commands = host.add_subparsers(dest="action", required=True)
@@ -437,11 +440,8 @@ def normalize_legacy(argv: Sequence[str]) -> tuple[list[str], str | None]:
 
 
 def _command(args: argparse.Namespace) -> str:
-    parts = [args.group, args.action]
-    detail = getattr(args, "detail", None)
-    if detail:
-        parts.append(detail)
-    return "-".join(parts)
+    parts = (args.group, getattr(args, "action", None), getattr(args, "detail", None))
+    return "-".join(part for part in parts if part)
 
 
 def _credit_metadata(
@@ -699,6 +699,48 @@ def _local_reference(action: str) -> dict[str, str]:
     }
 
 
+def _load_settings(args: argparse.Namespace, environ: Mapping[str, str] | None, home: Path | None) -> Settings:
+    try:
+        return Settings.load(
+            environ,
+            home=home,
+            connect_timeout=args.connect_timeout,
+            read_timeout=args.read_timeout,
+            write_timeout=args.write_timeout,
+            pool_timeout=args.pool_timeout,
+            stream_timeout=args.stream_timeout,
+            retries=args.retries,
+            proxy=args.proxy,
+        )
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+
+def _doctor_report(settings: Settings, safety_mode: SafetyMode) -> dict[str, object]:
+    proxy = None
+    if settings.proxy is not None:
+        parsed = urlsplit(settings.proxy)
+        proxy = {
+            "scheme": parsed.scheme,
+            "host": redact(parsed.hostname, secrets=settings.redaction_secrets()),
+            "port": parsed.port,
+        }
+    return {
+        "version": __version__,
+        "key_source": settings.key_source,
+        "settings": {
+            "connect_timeout": settings.connect_timeout,
+            "read_timeout": settings.read_timeout,
+            "write_timeout": settings.write_timeout,
+            "pool_timeout": settings.pool_timeout,
+            "stream_timeout": settings.stream_timeout,
+            "retries": settings.retries,
+            "proxy": proxy,
+            "safety_mode": safety_mode,
+        },
+    }
+
+
 def run(
     argv: Sequence[str] | None = None,
     *,
@@ -724,6 +766,10 @@ def run(
         command_secrets = tuple(dict.fromkeys((*command_secrets, *_notifier_secret_values(args))))
         if legacy:
             stderr.write(f"warning: '{legacy}' is deprecated; use '{args.group} {args.action}'\n")
+        if args.group == "doctor":
+            settings = _load_settings(args, environ, home)
+            write_payload(success_envelope(_doctor_report(settings, safety_mode), command), stdout, args.output)
+            return 0
         if args.group == "reference":
             write_payload(
                 success_envelope(
@@ -764,20 +810,7 @@ def run(
                 return 0
         elif args.dry_run:
             raise UsageError("--dry-run is only available for operations with a deterministic preview.")
-        try:
-            settings = Settings.load(
-                environ,
-                home=home,
-                connect_timeout=args.connect_timeout,
-                read_timeout=args.read_timeout,
-                write_timeout=args.write_timeout,
-                pool_timeout=args.pool_timeout,
-                stream_timeout=args.stream_timeout,
-                retries=args.retries,
-                proxy=args.proxy,
-            )
-        except ValueError as exc:
-            raise UsageError(str(exc)) from exc
+        settings = _load_settings(args, environ, home)
         settings.require_api_key()
         with transport_factory(settings) as transport:
             output_secrets = (*settings.redaction_secrets(), *command_secrets)

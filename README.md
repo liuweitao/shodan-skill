@@ -123,6 +123,7 @@ exploits   Exploit search and count
 data       Enterprise datasets, files, and verified downloads
 org        Enterprise organization information and membership
 reference  Local links to current filters, schemas, and Datapedia
+doctor     Offline report of effective configuration and key source
 ```
 
 Use `shodan-skill account api-info` for API-plan details, usage limits, and remaining query or scan credits. Use `shodan-skill account profile` only for membership and profile metadata; its generic `credits` field is not the API query- or scan-credit balance.
