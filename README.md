@@ -37,7 +37,7 @@ The Agent Skill and platform bundles remain separate from the Python package; se
 
 ## Verified scope
 
-Version 2.0.1 maps and contract-tests all 58 operations re-enumerated from the official developer documentation on 2026-07-27:
+Version 2.1.0 maps and contract-tests all 58 operations in the official developer documentation snapshot refreshed on 2026-11-30:
 
 - 45 REST operations covering hosts, search, DNS, scans, alerts, notifiers, datasets, organizations, account, and tools
 - 8 Streaming operations with JSON Lines and SSE handling
@@ -255,7 +255,7 @@ python -m mkdocs build --strict
 
 The coverage verifier also runs `pytest --collect-only` and rejects a manifest entry whose operation-specific contract node is missing or reused. GitHub CI covers Python 3.10, 3.12, and 3.14 on Linux, Windows, and macOS. CodeQL, dependency updates, an official-doc drift monitor, release checksums, a CycloneDX SBOM, and GitHub build provenance are configured. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-CI runs the complete quality, coverage, bundle-drift, and packaging gate once on Linux, while a separate matrix runs compatibility tests across all supported Python and operating-system combinations. Pushing a version tag such as `v2.0.1` starts the release workflow; after validating the tag and all release gates, an isolated Trusted Publishing job uploads the Python distributions to PyPI before the workflow creates or updates the GitHub Release and attaches the verified artifacts.
+CI runs the complete quality, coverage, bundle-drift, and packaging gate once on Linux, while a separate matrix runs compatibility tests across all supported Python and operating-system combinations. Pushing a version tag such as `v2.1.0` starts the release workflow. After the release checks pass, an isolated Trusted Publishing job uploads the Python distributions to PyPI. The workflow then creates or updates the GitHub Release and attaches the verified artifacts.
 
 Live verification is disabled by default and requires explicit user authorization plus independent environment and pytest gates:
 

@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from scripts.verify_manual import verify as verify_manual
+from shodan_skill import __version__
 from shodan_skill.cli import run
 from shodan_skill.config import Settings
 from shodan_skill.transport import HttpTransport
@@ -55,7 +56,7 @@ def test_readme_release_claims_and_text_are_safe() -> None:
     skill = Path("SKILL.md").read_text(encoding="utf-8")
     assert "not affiliated with, endorsed by, or sponsored by Shodan" in readme
     assert "非官方" in readme_cn
-    assert "2.0.1" in readme
+    assert __version__ in readme and __version__ in readme_cn
     assert "python -m pip install shodan-skill" in readme
     assert "python -m pip install shodan-skill" in readme_cn
     assert "img.shields.io/pypi/v/shodan-skill.svg" in readme
