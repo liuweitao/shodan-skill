@@ -55,37 +55,23 @@ class Settings:
                 raise AuthenticationError("Unable to read Shodan CLI configuration.") from exc
         return cls(
             api_key=key,
-            connect_timeout=_override_positive(
-                connect_timeout,
-                "--connect-timeout",
-                _positive_float(values, "SHODAN_CONNECT_TIMEOUT", 10.0),
+            connect_timeout=_positive_float(
+                values, "SHODAN_CONNECT_TIMEOUT", 10.0, override=connect_timeout, option="--connect-timeout"
             ),
-            read_timeout=_override_positive(
-                read_timeout,
-                "--read-timeout",
-                _positive_float(values, "SHODAN_READ_TIMEOUT", 30.0),
+            read_timeout=_positive_float(
+                values, "SHODAN_READ_TIMEOUT", 30.0, override=read_timeout, option="--read-timeout"
             ),
-            write_timeout=_override_positive(
-                write_timeout,
-                "--write-timeout",
-                _positive_float(values, "SHODAN_WRITE_TIMEOUT", 30.0),
+            write_timeout=_positive_float(
+                values, "SHODAN_WRITE_TIMEOUT", 30.0, override=write_timeout, option="--write-timeout"
             ),
-            pool_timeout=_override_positive(
-                pool_timeout,
-                "--pool-timeout",
-                _positive_float(values, "SHODAN_POOL_TIMEOUT", 10.0),
+            pool_timeout=_positive_float(
+                values, "SHODAN_POOL_TIMEOUT", 10.0, override=pool_timeout, option="--pool-timeout"
             ),
-            stream_timeout=_override_positive(
-                stream_timeout,
-                "--stream-timeout",
-                _positive_float(values, "SHODAN_STREAM_TIMEOUT", 60.0),
+            stream_timeout=_positive_float(
+                values, "SHODAN_STREAM_TIMEOUT", 60.0, override=stream_timeout, option="--stream-timeout"
             ),
-            retries=_override_bounded_int(
-                retries,
-                "--retries",
-                _bounded_int(values, "SHODAN_RETRIES", 2, minimum=0, maximum=5),
-                minimum=0,
-                maximum=5,
+            retries=_bounded_int(
+                values, "SHODAN_RETRIES", 2, override=retries, option="--retries", minimum=0, maximum=5
             ),
             proxy=_normalize_proxy(proxy if proxy is not None else values.get("SHODAN_PROXY", "")),
         )
@@ -108,24 +94,20 @@ class Settings:
         return tuple(dict.fromkeys(value for value in values if value))
 
 
-def _positive_float(values: Mapping[str, str], name: str, default: float) -> float:
-    raw = values.get(name)
-    if raw is None:
-        return default
-    try:
-        value = float(raw)
-    except ValueError as exc:
-        raise ValueError(f"{name} must be a number") from exc
-    if not isfinite(value):
-        raise ValueError(f"{name} must be finite")
-    if value <= 0:
-        raise ValueError(f"{name} must be greater than zero")
-    return value
-
-
-def _override_positive(value: float | None, name: str, default: float) -> float:
-    if value is None:
-        return default
+def _positive_float(
+    values: Mapping[str, str], name: str, default: float, *, override: float | None, option: str
+) -> float:
+    if override is not None:
+        value = override
+        name = option
+    else:
+        raw = values.get(name)
+        if raw is None:
+            return default
+        try:
+            value = float(raw)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be a number") from exc
     if not isfinite(value):
         raise ValueError(f"{name} must be finite")
     if value <= 0:
@@ -165,29 +147,27 @@ def _normalize_proxy(value: str) -> str | None:
     return proxy
 
 
-def _bounded_int(values: Mapping[str, str], name: str, default: int, *, minimum: int, maximum: int) -> int:
-    raw = values.get(name)
-    if raw is None:
-        return default
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise ValueError(f"{name} must be an integer") from exc
-    if not minimum <= value <= maximum:
-        raise ValueError(f"{name} must be between {minimum} and {maximum}")
-    return value
-
-
-def _override_bounded_int(
-    value: int | None,
+def _bounded_int(
+    values: Mapping[str, str],
     name: str,
     default: int,
     *,
+    override: int | None,
+    option: str,
     minimum: int,
     maximum: int,
 ) -> int:
-    if value is None:
-        return default
+    if override is not None:
+        value = override
+        name = option
+    else:
+        raw = values.get(name)
+        if raw is None:
+            return default
+        try:
+            value = int(raw)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be an integer") from exc
     if not minimum <= value <= maximum:
         raise ValueError(f"{name} must be between {minimum} and {maximum}")
     return value

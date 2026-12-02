@@ -57,6 +57,28 @@ def test_explicit_runtime_options_override_environment(tmp_path: Path) -> None:
     assert settings.redaction_secrets() == ()
 
 
+@pytest.mark.parametrize(
+    ("name", "option", "value"),
+    [
+        ("SHODAN_CONNECT_TIMEOUT", "connect_timeout", 2.5),
+        ("SHODAN_READ_TIMEOUT", "read_timeout", 3.5),
+        ("SHODAN_WRITE_TIMEOUT", "write_timeout", 4.5),
+        ("SHODAN_POOL_TIMEOUT", "pool_timeout", 5.5),
+        ("SHODAN_STREAM_TIMEOUT", "stream_timeout", 6.5),
+        ("SHODAN_RETRIES", "retries", 0),
+    ],
+)
+def test_explicit_runtime_options_override_invalid_environment(
+    tmp_path: Path, name: str, option: str, value: float | int
+) -> None:
+    environment = {name: "invalid"}
+    settings = Settings.load(environment, home=tmp_path, **{option: value})
+
+    assert getattr(settings, option) == value
+    with pytest.raises(ValueError, match=name):
+        Settings.load(environment, home=tmp_path)
+
+
 def test_percent_encoded_proxy_credentials_are_available_for_redaction() -> None:
     settings = Settings(api_key=None, proxy="https://agent:p%40ss@proxy.example")
 

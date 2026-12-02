@@ -187,6 +187,18 @@ def test_output_renderers() -> None:
     assert error_stream.getvalue() == "api: bad\n"
 
 
+@pytest.mark.parametrize("separator", ["\u0085", "\u2028", "\u2029"])
+def test_sse_output_preserves_unicode_separators(separator: str) -> None:
+    payload = success_envelope({"message": f"雪{separator}山"}, "test")
+    stream = io.StringIO()
+    write_payload(payload, stream, "sse")
+
+    data_line, empty_line, remainder = stream.getvalue().split("\n")
+    assert empty_line == remainder == ""
+    assert data_line.startswith("data: ")
+    assert json.loads(data_line.removeprefix("data: ")) == payload
+
+
 def test_renderers_refuse_non_standard_nonfinite_json() -> None:
     with pytest.raises(ValueError):
         write_payload(success_envelope({"value": float("nan")}, "test"), io.StringIO(), "json")

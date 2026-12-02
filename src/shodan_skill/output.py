@@ -87,9 +87,7 @@ def write_human(payload: dict[str, Any], stream: TextIO) -> None:
 def write_sse(payload: Any, stream: TextIO) -> None:
     """Write one Server-Sent Events data frame containing compact JSON."""
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    for line in encoded.splitlines() or [""]:
-        stream.write(f"data: {line}\n")
-    stream.write("\n")
+    stream.write(f"data: {encoded}\n\n")
 
 
 def write_payload(payload: dict[str, Any], stream: TextIO, output: str) -> None:

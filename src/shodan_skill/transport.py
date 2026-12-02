@@ -362,7 +362,8 @@ class HttpTransport:
 
     @classmethod
     def _decode_sse_event(cls, event: str) -> Any | None:
-        data = "\n".join(line[5:].lstrip() for line in event.splitlines() if line.startswith("data:"))
+        # iter_sse normalizes CR and CRLF to LF before decoding the event.
+        data = "\n".join(line[5:].lstrip() for line in event.split("\n") if line.startswith("data:"))
         return cls._decode_stream_item(data) if data else None
 
     @staticmethod
