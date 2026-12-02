@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote, urlsplit
 
+import httpx
+
 from shodan_skill.errors import AuthenticationError
 
 KeySource = Literal["environment", "legacy_cli_file", "xdg_cli_file", "missing"]
@@ -146,12 +148,12 @@ def _normalize_proxy(value: str) -> str | None:
         raise ValueError("SHODAN_PROXY must be a printable URL without whitespace")
     try:
         parsed = urlsplit(proxy)
-    except ValueError as exc:
-        raise ValueError("SHODAN_PROXY must be a valid HTTP(S) URL") from exc
+    except ValueError:
+        raise ValueError("SHODAN_PROXY must be a valid HTTP(S) URL") from None
     try:
         port = parsed.port
-    except ValueError as exc:
-        raise ValueError("SHODAN_PROXY has an invalid port") from exc
+    except ValueError:
+        raise ValueError("SHODAN_PROXY has an invalid port") from None
     if (
         parsed.scheme not in {"http", "https"}
         or not parsed.hostname
@@ -161,6 +163,11 @@ def _normalize_proxy(value: str) -> str | None:
         or port == 0
     ):
         raise ValueError("SHODAN_PROXY must be an http(s) proxy URL without a path, query, or fragment")
+    try:
+        # Use the same offline parser that HTTPX's client uses for a proxy string.
+        httpx.Proxy(proxy)
+    except (httpx.InvalidURL, ValueError):
+        raise ValueError("SHODAN_PROXY must be a valid HTTP(S) URL") from None
     return proxy
 
 

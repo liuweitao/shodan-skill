@@ -157,7 +157,7 @@ def test_doctor_reports_effective_settings_without_credentials_or_transport(tmp_
             "SHODAN_READ_TIMEOUT": "invalid",
             "SHODAN_RETRIES": "invalid",
             "SHODAN_SAFETY_MODE": "invalid",
-            "SHODAN_PROXY": "https://doctor-user:doctor%40pass@proxy.example:8443",
+            "SHODAN_PROXY": "https://doctor-user:doctor%40pass@bücher.example:8443",
         },
     )
     assert code == 0 and stderr == ""
@@ -174,7 +174,7 @@ def test_doctor_reports_effective_settings_without_credentials_or_transport(tmp_
             "pool_timeout": 10,
             "stream_timeout": 60,
             "retries": 0,
-            "proxy": {"scheme": "https", "host": "proxy.example", "port": 8443},
+            "proxy": {"scheme": "https", "host": "bücher.example", "port": 8443},
             "safety_mode": "strict",
         },
     }
@@ -237,6 +237,36 @@ def test_doctor_reports_config_errors_without_echoing_values(
     assert FakeTransport.instances == []
 
 
+@pytest.mark.parametrize(
+    ("command", "name"),
+    [
+        pytest.param(["doctor"], "doctor", id="doctor"),
+        pytest.param(["account", "api-info"], "account-api-info", id="account"),
+    ],
+)
+@pytest.mark.parametrize("source", ["environment", "option"])
+def test_cli_rejects_proxy_hosts_that_httpx_cannot_parse(
+    tmp_path: Path, command: list[str], name: str, source: str
+) -> None:
+    proxy = "http://private-user:private%40pass@-bad.é.example:8443"
+    env = {"SHODAN_API_KEY": "test-key"}
+    if source == "environment":
+        env["SHODAN_PROXY"] = proxy
+        args = command
+    else:
+        args = ["--proxy", proxy, *command]
+
+    code, stdout, stderr = invoke(args, tmp_path, env=env)
+
+    assert code == 2 and stdout == ""
+    payload = json.loads(stderr)
+    assert payload["meta"]["command"] == name
+    assert payload["error"]["code"] == "usage"
+    assert payload["error"]["message"] == "SHODAN_PROXY must be a valid HTTP(S) URL"
+    assert all(secret not in stderr for secret in ("private-user", "private%40pass", "private@pass"))
+    assert FakeTransport.instances == []
+
+
 def test_runtime_options_override_environment_without_implicit_proxy_use(tmp_path: Path) -> None:
     code, stdout, stderr = invoke(
         [
@@ -262,7 +292,7 @@ def test_runtime_options_override_environment_without_implicit_proxy_use(tmp_pat
         env={
             "SHODAN_API_KEY": "test-key",
             "SHODAN_CONNECT_TIMEOUT": "20",
-            "SHODAN_PROXY": "http://environment-proxy.example",
+            "SHODAN_PROXY": "http://-bad.é.example",
         },
     )
 
