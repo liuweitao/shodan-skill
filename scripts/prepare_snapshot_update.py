@@ -12,15 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.build_bundles import build_bundles  # noqa: E402
-from scripts.refresh_official_snapshot import snapshot_differences  # noqa: E402
-from scripts.verify_coverage import load_official_snapshot  # noqa: E402
+from scripts.refresh_official_snapshot import load_snapshot, snapshot_differences, write_snapshot  # noqa: E402
 
 
 def prepare_update(candidate: Path, *, root: Path = ROOT) -> bool:
     snapshot = root / "references/official-api-snapshot.yaml"
     manifest = root / "references/api-coverage.yaml"
-    current = load_official_snapshot(candidate)
-    expected = load_official_snapshot(snapshot)
+    current = load_snapshot(candidate)
+    expected = load_snapshot(snapshot)
+    if "review" in expected and "review" not in current:
+        raise ValueError("candidate is missing its official review baseline")
     if not snapshot_differences(expected, current):
         return False
     # Preserve manifest comments, aliases, implementation claims, and contract-test gates.
@@ -32,7 +33,7 @@ def prepare_update(candidate: Path, *, root: Path = ROOT) -> bool:
     )
     if count != 1:
         raise ValueError("expected exactly one official_retrieved field in the coverage manifest")
-    snapshot.write_text(candidate.read_text(encoding="utf-8"), encoding="utf-8")
+    write_snapshot(snapshot, current)
     manifest.write_text(text, encoding="utf-8")
     return True
 

@@ -59,6 +59,7 @@ jobs:
           body-path: ${{ runner.temp }}/official-documentation-report.md
           add-paths: |
             references/official-api-snapshot.yaml
+            references/official-api-snapshot.review.yaml
             references/api-coverage.yaml
             platforms/
       - name: Publish drift summary
@@ -80,5 +81,6 @@ jobs:
           path: |
             ${{ runner.temp }}/official-documentation-report.md
             ${{ runner.temp }}/official-api-snapshot.yaml
+            ${{ runner.temp }}/official-api-snapshot.review.yaml
           if-no-files-found: warn
           retention-days: 30

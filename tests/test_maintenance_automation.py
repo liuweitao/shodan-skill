@@ -156,6 +156,7 @@ def test_documentation_job_only_proposes_allowed_files_and_never_merges() -> Non
     assert proposal["with"]["branch"] == "automation/official-documentation"
     assert proposal["with"]["add-paths"].splitlines() == [
         "references/official-api-snapshot.yaml",
+        "references/official-api-snapshot.review.yaml",
         "references/api-coverage.yaml",
         "platforms/",
     ]
@@ -199,6 +200,28 @@ def test_prepare_date_only_or_invalid_candidate_does_not_modify_sources(snapshot
         prepare_update(candidate, root=root)
     assert (root / "references/official-api-snapshot.yaml").read_bytes() == accepted
     assert (root / "references/api-coverage.yaml").read_text() == manifest
+
+
+def test_prepare_update_promotes_the_matching_review_baseline(snapshot_fixture) -> None:
+    from scripts.refresh_official_snapshot import load_snapshot, review_baseline_path, write_snapshot
+
+    root, _, _ = snapshot_fixture
+    accepted_path = root / "references/official-api-snapshot.yaml"
+    accepted = load_snapshot(ROOT / "references/official-api-snapshot.yaml")
+    write_snapshot(accepted_path, accepted)
+    updated = deepcopy(accepted)
+    updated["sources"]["rest"]["document_sha256"] = "3" * 64
+    updated["review"]["rest"]["GET /shodan/host/{ip}"]["Parameters"].append("New parameter description.")
+    candidate = root / "candidate.yaml"
+    write_snapshot(candidate, updated)
+
+    assert prepare_update(candidate, root=root)
+    assert load_snapshot(accepted_path) == updated
+
+    review_baseline_path(candidate).unlink()
+    with pytest.raises(ValueError, match="missing its official review baseline"):
+        prepare_update(candidate, root=root)
+    assert load_snapshot(accepted_path) == updated
 
 
 def test_new_operations_do_not_gain_automatic_implementation_or_test_claims(snapshot_fixture) -> None:

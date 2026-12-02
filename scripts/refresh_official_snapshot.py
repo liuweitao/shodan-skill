@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import sys
 import time
 from collections.abc import Mapping
@@ -19,6 +20,11 @@ from urllib.request import Request, urlopen
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from scripts.official_doc_review import SECTION_ORDER, extract_review, operation_from_heading, review_sections  # noqa: E402
+from scripts.verify_coverage import load_official_snapshot  # noqa: E402
+
 DEFAULT_SNAPSHOT = ROOT / "references" / "official-api-snapshot.yaml"
 DOCUMENT_SOURCES = {
     "rest": "https://developer.shodan.io/api",
@@ -26,7 +32,6 @@ DOCUMENT_SOURCES = {
     "trends": "https://developer.shodan.io/api/trends",
     "exploits": "https://developer.shodan.io/api/exploits/rest",
 }
-HTTP_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH"}
 MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
 USER_AGENT = "shodan-skill-doc-snapshot/1 (+https://github.com/liuweitao/shodan-skill)"
 
@@ -83,22 +88,9 @@ def parse_document(html: str) -> tuple[list[tuple[str, str]], str]:
     parser.feed(html)
     parser.close()
     operations: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-    for heading in parser.headings:
-        compact = heading.replace("\u00a0", " ")
-        method = next((candidate for candidate in HTTP_METHODS if compact.startswith(candidate)), None)
-        if method is None:
-            continue
-        remainder = compact[len(method) :].lstrip()
-        if not remainder.startswith("/"):
-            continue
-        path = remainder.split("?", 1)[0].split("#", 1)[0].split()[0].rstrip("/")
-        if not path:
-            path = "/"
-        operation = (method, path)
-        if operation not in seen:
-            seen.add(operation)
-            operations.append(operation)
+    operations = list(
+        dict.fromkeys(operation for heading in parser.headings if (operation := operation_from_heading(heading)))
+    )
     visible_text = _normalize_text(" ".join(parser.visible_parts))
     digest = hashlib.sha256(visible_text.encode("utf-8")).hexdigest()
     return operations, digest
@@ -154,6 +146,7 @@ def build_snapshot(
         raise ValueError("documents must contain every configured Shodan API family exactly once")
     operations: list[dict[str, str]] = []
     sources: dict[str, dict[str, object]] = {}
+    review = {}
     for family, url in DOCUMENT_SOURCES.items():
         parsed, digest = parse_document(documents[family])
         if not parsed:
@@ -164,12 +157,14 @@ def build_snapshot(
             "operation_count": len(parsed),
         }
         operations.extend({"api": family, "method": method, "path": path} for method, path in parsed)
+        review[family] = extract_review(documents[family], parsed)
     return {
         "schema_version": 1,
         "retrieved_at": retrieved_at or date.today().isoformat(),
         "generated_by": "scripts/refresh_official_snapshot.py",
         "sources": sources,
         "operations": operations,
+        "review": review,
     }
 
 
@@ -179,10 +174,40 @@ def fetch_snapshot(*, timeout: float = 30.0) -> dict[str, Any]:
 
 
 def load_snapshot(path: Path = DEFAULT_SNAPSHOT) -> dict[str, Any]:
-    with path.open("r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle)
-    if not isinstance(data, dict):
-        raise ValueError("official snapshot root must be a mapping")
+    data = load_official_snapshot(path)
+    review_path = review_baseline_path(path)
+    if review_path.exists():
+        review = yaml.safe_load(review_path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(review, dict)
+            or review.get("schema_version") != 1
+            or review.get("sources") != data["sources"]
+            or not isinstance(review.get("operations"), dict)
+            or set(review["operations"]) != set(DOCUMENT_SOURCES)
+        ):
+            raise ValueError("official review baseline does not match the snapshot sources")
+        for family, operations in review["operations"].items():
+            expected = {
+                f"{operation['method']} {operation['path']}"
+                for operation in data["operations"]
+                if operation["api"] == family
+            }
+            if not isinstance(operations, dict) or set(operations) != expected:
+                raise ValueError(f"official review baseline does not match the {family} operation inventory")
+            for operation, sections in operations.items():
+                if not isinstance(sections, dict) or set(sections) - {*SECTION_ORDER, "Examples"}:
+                    raise ValueError(f"invalid baseline sections for {family} {operation}")
+                for section, entries in sections.items():
+                    if not isinstance(entries, list) or any(
+                        not isinstance(entry, str)
+                        or not entry
+                        or "\n" in entry
+                        or "\r" in entry
+                        or (section == "Examples" and not re.fullmatch(r"[a-f0-9]{64}", entry))
+                        for entry in entries
+                    ):
+                        raise ValueError(f"invalid baseline entries for {family} {operation} {section}")
+        data["review"] = review["operations"]
     return data
 
 
@@ -208,6 +233,10 @@ def snapshot_differences(expected: Mapping[str, Any], current: Mapping[str, Any]
                 differences.append(f"{family} normalized documentation text changed")
     else:
         differences.append("source metadata is missing or malformed")
+    if expected.get("review") is None and current.get("review") is not None:
+        differences.append("operation review baseline is missing")
+    elif not differences and expected.get("review") != current.get("review"):
+        differences.append("extracted operation documentation changed")
     return differences
 
 
@@ -226,14 +255,20 @@ def snapshot_report(expected: Mapping[str, Any], current: Mapping[str, Any]) -> 
         lines.append(f"All {len(new)} method/path pairs are unchanged. Text changes can still affect API behavior.")
     for label, operations in (("Added", new - old), ("Removed", old - new)):
         lines.extend(f"- {label}: `{family} {method} {path}`" for family, method, path in sorted(operations))
+    if expected.get("review") is not None and current.get("review") is not None:
+        lines.extend(review_sections(expected["review"], current["review"]))
+    else:
+        lines.extend(
+            ["", "The accepted snapshot has no comparable operation text baseline. Review the source pages directly."]
+        )
     lines.extend(["", "## Sources", ""])
     for family, url in DOCUMENT_SOURCES.items():
         lines.append(f"- {family}: {url}")
     lines.extend(
         [
             "",
-            "The hashes record normalized visible text, not a semantic diff. Review parameters, credits, permissions,",
-            "and response contracts in each changed source; a stable operation inventory does not prove compatibility.",
+            "Operation details are extracted from document headings and text. Review each changed source for",
+            "changes outside the extracted sections and verify API compatibility before accepting the snapshot.",
             "Sync `references/api-coverage.yaml` official_retrieved with the accepted snapshot retrieval date,",
             "then run `python scripts/build_bundles.py` to update every platform copy.",
             "Never auto-accept a snapshot solely to make the scheduled check green.",
@@ -248,12 +283,26 @@ def _write_report(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def _write_snapshot(path: Path, snapshot: Mapping[str, Any]) -> None:
+def review_baseline_path(path: Path) -> Path:
+    return path.with_suffix(".review.yaml")
+
+
+def _write_yaml(path: Path, data: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        yaml.safe_dump(dict(snapshot), allow_unicode=True, sort_keys=False, width=120),
+        yaml.safe_dump(dict(data), allow_unicode=True, sort_keys=False, width=120),
         encoding="utf-8",
     )
+
+
+def write_snapshot(path: Path, snapshot: Mapping[str, Any]) -> None:
+    inventory = dict(snapshot)
+    review = inventory.pop("review", None)
+    if review is not None:
+        _write_yaml(
+            review_baseline_path(path), {"schema_version": 1, "sources": inventory["sources"], "operations": review}
+        )
+    _write_yaml(path, inventory)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -268,24 +317,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.timeout <= 0 or args.timeout > 120:
         parser.error("--timeout must be greater than zero and at most 120 seconds")
-    if args.candidate_snapshot and args.candidate_snapshot.resolve() == args.snapshot.resolve():
-        parser.error("--candidate-snapshot must differ from --snapshot; use --write to accept changes")
-    if args.report and args.report.resolve() in {
-        args.snapshot.resolve(),
-        args.candidate_snapshot.resolve() if args.candidate_snapshot else None,
-    }:
-        parser.error("--report must differ from the snapshot paths")
+    snapshots = [args.snapshot, *([args.candidate_snapshot] if args.candidate_snapshot else [])]
+    output_paths = [path.resolve() for snapshot in snapshots for path in (snapshot, review_baseline_path(snapshot))]
+    if len(set(output_paths)) != len(output_paths) or (args.report and args.report.resolve() in output_paths):
+        parser.error("report, snapshots and review baselines must have distinct paths")
     try:
         current = fetch_snapshot(timeout=args.timeout)
         expected = load_snapshot(args.snapshot) if args.snapshot.exists() or args.check else {}
         differences = snapshot_differences(expected, current)
         if args.candidate_snapshot:
-            _write_snapshot(args.candidate_snapshot, current)
+            write_snapshot(args.candidate_snapshot, current)
         if args.report:
             _write_report(args.report, snapshot_report(expected, current))
         if args.write:
             if differences:
-                _write_snapshot(args.snapshot, current)
+                write_snapshot(args.snapshot, current)
                 print(f"Wrote official API snapshot: {args.snapshot}")
             else:
                 print("Official Shodan documentation snapshot is current; no files changed.")
