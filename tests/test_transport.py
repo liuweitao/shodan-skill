@@ -408,10 +408,14 @@ def test_stream_parsers_bound_individual_frame_memory(
         list(iterator)
 
 
-@pytest.mark.parametrize("content_range", [None, "bytes 0-2/6", "bytes 3-5/7", "invalid"])
+@pytest.mark.parametrize(
+    ("content_range", "content_encoding"),
+    [(None, None), ("bytes 0-2/6", None), ("bytes 3-5/7", None), ("invalid", None), ("bytes 3-5/6", "gzip")],
+)
 def test_resume_rejects_untrusted_content_range_without_corrupting_partial(
     tmp_path: Path,
     content_range: str | None,
+    content_encoding: str | None,
 ) -> None:
     output = tmp_path / "archive.bin"
     partial = output.with_name(f"{output.name}.part")
@@ -419,7 +423,9 @@ def test_resume_rejects_untrusted_content_range_without_corrupting_partial(
 
     def handler(_request: httpx.Request) -> httpx.Response:
         headers = {} if content_range is None else {"Content-Range": content_range}
-        return httpx.Response(206, headers=headers, content=b"def")
+        if content_encoding is not None:
+            headers["Content-Encoding"] = content_encoding
+        return httpx.Response(206, headers=headers, stream=ChunkStream([b"def"]))
 
     with pytest.raises(ApiError, match="range"):
         make_transport(httpx.MockTransport(handler)).download_file(
@@ -427,6 +433,31 @@ def test_resume_rejects_untrusted_content_range_without_corrupting_partial(
             output,
             expected_size=6,
             resume=True,
+        )
+    assert partial.read_bytes() == b"abc"
+    assert not output.exists()
+
+
+def test_resume_rolls_back_when_http_framing_detects_a_truncated_body(tmp_path: Path) -> None:
+    output = tmp_path / "archive.bin"
+    partial = output.with_name(f"{output.name}.part")
+    partial.write_bytes(b"abc")
+
+    class TruncatedBody(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield b"de"
+            raise httpx.RemoteProtocolError("incomplete response body")
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(206, headers={"Content-Range": "bytes 3-5/6"}, stream=TruncatedBody())
+
+    with pytest.raises(NetworkError, match="disconnected"):
+        make_transport(httpx.MockTransport(handler)).download_file(
+            "https://downloads.example.invalid/archive",
+            output,
+            expected_size=6,
+            resume=True,
+            chunk_size=1,
         )
     assert partial.read_bytes() == b"abc"
     assert not output.exists()
