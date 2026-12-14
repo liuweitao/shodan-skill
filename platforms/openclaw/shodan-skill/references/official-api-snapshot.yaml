@@ -1,18 +1,18 @@
 schema_version: 1
-retrieved_at: '2026-11-30'
+retrieved_at: '2026-12-14'
 generated_by: scripts/refresh_official_snapshot.py
 sources:
   rest:
     url: https://developer.shodan.io/api
-    document_sha256: e4a5ccca14d401d5400a5598e4bf7153278014750358f48a06fb26ab77081e37
+    document_sha256: b949272e337da5c8af4be384f7c76f48cf1d533f7b6bb705ff06e32a1f33bf7c
     operation_count: 45
   streaming:
     url: https://developer.shodan.io/api/stream
-    document_sha256: ff8d65308fa183221c29ec051b52e45e7cc58d5d45fe800cf6e87dc3091e0444
+    document_sha256: ca07db994d4f5582aca1399a5d87c1560fe8302abfbfabc59e1540fbea803735
     operation_count: 8
   trends:
     url: https://developer.shodan.io/api/trends
-    document_sha256: 640403a8eb732c46213ebf837a56ed2a569be0da5d456438a2482f77f041127b
+    document_sha256: a19c7a7cf2b92b3d0a9a26f3bb425eb22655807f9b653bca64c217dfb14c84b4
     operation_count: 3
   exploits:
     url: https://developer.shodan.io/api/exploits/rest
