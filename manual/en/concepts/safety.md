@@ -27,6 +27,7 @@ Strict mode enforces `--confirm` or `--yes`. Scans and monitored networks additi
 
 - Filtered host searches and pages after the first may use query credits.
 - DNS domain information uses one query credit per lookup.
+- An uncached Trends search uses one query credit.
 - On-demand scans can use scan credits.
 - `search count`, host details, metadata, account, and tools requests do not consume query credits according to the documented contract.
 - Credit-consuming GET requests are not automatically retried.
@@ -35,6 +36,6 @@ The output metadata reports `credit_impact` and, only when a conservative value 
 
 ## Entitlements and authorization
 
-Internet-wide scans, most global or filtered streams, Trends, datasets, and organization operations require applicable Enterprise or service entitlement. Alert streams can be available to accounts with alerts. Authorization error `4` is expected when a valid account lacks the requested entitlement.
+Internet-wide scans, most global or filtered streams, datasets, and organization operations require applicable Enterprise or service entitlement. Trends requires a paid Shodan account. Alert streams can be available to accounts with alerts. Authorization error `4` is expected when a valid account lacks the requested entitlement.
 
 Only scan or monitor targets you are authorized to assess. Use test and documentation addresses such as `192.0.2.0/24` for examples, not as live scan instructions.

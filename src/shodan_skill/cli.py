@@ -451,11 +451,12 @@ def _credit_metadata(
     command = _command(args)
     impact = {
         "search-hosts": "conditional",
+        "trends-search": "conditional",
         "scan-submit": "scan",
         "scan-internet": "unknown",
         "dns-domain": "query",
     }.get(command, "none")
-    if command == "dns-domain":
+    if command in {"dns-domain", "trends-search"}:
         return impact, 1
     if command == "scan-submit" and preview is not None:
         return impact, preview.target_count
@@ -594,6 +595,17 @@ def _preview(args: argparse.Namespace) -> tuple[OperationPreview, bool] | None:
                 tuple(search_identifiers),
                 None,
                 "conditional query credits for filtered searches and result pages after the first",
+                False,
+            ),
+            False,
+        )
+    if group == "trends" and action == "search":
+        return (
+            OperationPreview(
+                operation,
+                (_query(args.query),),
+                None,
+                "one query credit for an uncached Trends search",
                 False,
             ),
             False,

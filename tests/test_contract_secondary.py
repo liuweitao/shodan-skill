@@ -102,10 +102,39 @@ def test_secondary_http_contracts(
     payload = json.loads(stdout.getvalue())
     assert set(payload) == {"ok", "data", "meta", "error"}
     assert payload["ok"] is True
-    assert payload["meta"]["credit_impact"] == "none"
-    assert payload["meta"]["credits_estimated"] is None
+    is_trends_search = host == "trends.shodan.io" and path == "/api/v1/search"
+    assert payload["meta"]["credit_impact"] == ("conditional" if is_trends_search else "none")
+    assert payload["meta"]["credits_estimated"] == (1 if is_trends_search else None)
     assert payload["meta"]["credits_used"] is None
     assert payload["error"] is None
+
+
+def test_trends_search_does_not_retry_after_a_server_error(tmp_path: Path) -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(503, json={"error": "busy"})
+
+    def factory(settings: Settings) -> HttpTransport:
+        return HttpTransport(
+            settings, client=httpx.Client(transport=httpx.MockTransport(handler)), sleeper=lambda _: None
+        )
+
+    stdout, stderr = io.StringIO(), io.StringIO()
+    assert (
+        run(
+            ["trends", "search", "example"],
+            stdout=stdout,
+            stderr=stderr,
+            environ={"SHODAN_API_KEY": "test-key", "SHODAN_RETRIES": "2"},
+            home=tmp_path,
+            transport_factory=factory,
+        )
+        != 0
+    )
+    assert calls == 1
 
 
 @pytest.mark.parametrize(

@@ -92,7 +92,7 @@ CLI 与 Skill 默认采用 `direct` 模式。明确输入命令或提出操作�
 
 设置 `SHODAN_SAFETY_MODE=strict` 或使用根级 `--safety-mode strict` 可恢复旧确认行为。严格模式要求 `--confirm` 或 `--yes`，扫描和监控网络还要求 `--acknowledge-authorization`。这些参数在直接模式下仍作为脚本兼容选项接受；`--y`、`--conf`、`--ack` 等缩写仍会被拒绝。
 
-搜索过滤器、额外页、DNS 域查询和扫描可能消耗积分。互联网扫描、全局或自定义流、Trends、数据集和组织操作需要相应 Enterprise 权限。已配置 API 密钥不会触发用户未请求的操作。消耗积分的 GET 不自动重试；无积分 GET 保留有界重试及 `Retry-After` 处理。
+搜索过滤器、额外页、DNS 域查询、未命中缓存的 Trends 搜索和扫描可能消耗积分。Trends 需要付费 Shodan 账户。互联网扫描、全局或自定义流、数据集和组织操作需要相应 Enterprise 权限。已配置 API 密钥不会触发用户未请求的操作。消耗积分的 GET 不自动重试；无积分 GET 保留有界重试及 `Retry-After` 处理。
 
 下载先写入 `.part` 文件，可通过 HTTP Range 有界续传，默认校验大小和可用的 SHA-1，且不会覆盖下载期间新出现的目标文件。已有部分文件和最终文件需要显式选择 `--resume` 或 `--overwrite`。
 

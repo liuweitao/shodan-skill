@@ -10,7 +10,7 @@ shodan-skill trends filters
 shodan-skill trends facets
 ```
 
-Trends 使用 `https://trends.shodan.io`，需要相应的 Trends 或 Enterprise 权限。已记录的搜索契约只包含 `query` 和可选 `facets`。CLI 不会虚构文档中不存在的时间范围参数。
+Trends 使用 `https://trends.shodan.io`，适用于付费 Shodan 账户。每次未命中缓存的搜索消耗 1 个查询积分，同一 API 密钥同一时间只允许执行一次搜索。可选参数 `--facets` 接受单个属性，最多返回 100 个值。
 
 官方参考：<https://developer.shodan.io/api/trends>
 
