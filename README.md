@@ -147,7 +147,7 @@ The CLI and Skill default to `direct` mode. An explicit command or user request 
 
 Set `SHODAN_SAFETY_MODE=strict` or pass root-level `--safety-mode strict` to restore the previous confirmation behavior. In strict mode, use `--confirm` or `--yes`; scans and monitored networks additionally require `--acknowledge-authorization`. Existing confirmation options remain accepted in direct mode for script compatibility. Abbreviations such as `--y`, `--conf`, and `--ack` remain rejected.
 
-Search filters, extra search pages, DNS domain lookups, and scans may consume credits according to Shodan's rules. Internet scans, global/custom streams, Trends, datasets, and organization operations require the applicable Enterprise entitlement. The CLI maps authentication, authorization, credit, timeout, network, API, and integrity failures to nonzero exit codes. A configured API key does not cause unstated operations to run.
+Search filters, extra search pages, DNS domain lookups, uncached Trends searches, and scans may consume credits. Trends requires a paid Shodan account. Internet scans, global/custom streams, datasets, and organization operations require the applicable Enterprise entitlement. The CLI maps authentication, authorization, credit, timeout, network, API, and integrity failures to nonzero exit codes. A configured API key does not cause unstated operations to run.
 
 Credit-consuming GET requests are not retried automatically, preventing a transient failure from multiplying credit impact. No-credit GET requests retain bounded retry and `Retry-After` handling.
 

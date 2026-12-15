@@ -10,7 +10,7 @@ shodan-skill trends filters
 shodan-skill trends facets
 ```
 
-Trends uses `https://trends.shodan.io` and requires the applicable Trends or Enterprise entitlement. The documented search contract exposes `query` and optional `facets`. The CLI does not invent undocumented time-range parameters.
+Trends uses `https://trends.shodan.io` and is available with a paid Shodan account. Each uncached search uses one query credit, and Shodan allows one search at a time per API key. The optional `--facets` flag accepts a single property with up to 100 values.
 
 Official reference: <https://developer.shodan.io/api/trends>
 

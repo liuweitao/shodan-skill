@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -267,11 +266,15 @@ def execute(args: argparse.Namespace, transport: HttpTransport) -> Any:
         result = _limit_matches(result, args.limit)
         return _reduce_exploit_code(result, omit=args.omit_code, truncate=args.truncate_code)
     if group == "trends":
-        path = "/api/v1/search" if action == "search" else f"/api/v1/search/{action}"
-        trends_params: Mapping[str, object] | None = (
-            {"query": query(args.query), "facets": args.facets} if action == "search" else None
-        )
-        return transport.request("trends", "GET", path, params=trends_params)
+        if action == "search":
+            return transport.request(
+                "trends",
+                "GET",
+                "/api/v1/search",
+                params={"query": query(args.query), "facets": args.facets},
+                retry=False,
+            )
+        return transport.request("trends", "GET", f"/api/v1/search/{action}")
     raise InternalError(f"No implementation for {group} {action}")
 
 

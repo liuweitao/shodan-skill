@@ -2,15 +2,15 @@ schema_version: 1
 sources:
   rest:
     url: https://developer.shodan.io/api
-    document_sha256: e4a5ccca14d401d5400a5598e4bf7153278014750358f48a06fb26ab77081e37
+    document_sha256: b949272e337da5c8af4be384f7c76f48cf1d533f7b6bb705ff06e32a1f33bf7c
     operation_count: 45
   streaming:
     url: https://developer.shodan.io/api/stream
-    document_sha256: ff8d65308fa183221c29ec051b52e45e7cc58d5d45fe800cf6e87dc3091e0444
+    document_sha256: ca07db994d4f5582aca1399a5d87c1560fe8302abfbfabc59e1540fbea803735
     operation_count: 8
   trends:
     url: https://developer.shodan.io/api/trends
-    document_sha256: 640403a8eb732c46213ebf837a56ed2a569be0da5d456438a2482f77f041127b
+    document_sha256: a19c7a7cf2b92b3d0a9a26f3bb425eb22655807f9b653bca64c217dfb14c84b4
     operation_count: 3
   exploits:
     url: https://developer.shodan.io/api/exploits/rest
@@ -40,7 +40,7 @@ operations:
         host results, it only returns the total number of results that matched the query and any facet information that was
         requested. As a result this method does not consume query credits.
       Parameters:
-      - https://api.shodan.io/shodan/host/count?key={YOUR_API_KEY}&query={query}&facets={facets}
+      - https://api.shodan.io/shodan/host/count?query={query}&facets={facets}&key={YOUR_API_KEY}
       - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
         the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
         search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
@@ -73,7 +73,7 @@ operations:
         with uppercase "AND"/ "OR" and parentheses, e.g. "(country:CH has_screenshot:true) OR (country:DE tag:ics)" (Corporate
         and Enterprise plans). List of Filters'
       Parameters:
-      - https://api.shodan.io/shodan/host/search?key={YOUR_API_KEY}&query={query}&facets={facets}
+      - https://api.shodan.io/shodan/host/search?query={query}&facets={facets}&key={YOUR_API_KEY}
       - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
         the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
         search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
@@ -89,7 +89,7 @@ operations:
         Removed fields are listed in metadata.truncated of each banner (default: True)'
       - 'fields (optional): [String] Comma-separated list of fields to return in the search results. Example: tags,http.title,http.favicon.hash'
       Examples:
-      - 5b0f8b9ad114adacc149c0b046bbaa0fecfc346ef8814840efd9d7ddf242bd4f
+      - e201ea20cd9fbaff1045bf365ac563363c62c69ee189e54cbf00048614e99ad9
     GET /shodan/host/search/facets:
       Response:
       - This method returns a list of facets that can be used to get a breakdown of the top values for a property.
@@ -109,7 +109,7 @@ operations:
       - This method lets you determine which filters are being used by the query string and what parameters were provided
         to the filters.
       Parameters:
-      - https://api.shodan.io/shodan/host/search/tokens?key={YOUR_API_KEY}&query={query}
+      - https://api.shodan.io/shodan/host/search/tokens?query={query}&key={YOUR_API_KEY}
       - 'query: [String] Shodan search query. The provided string is used to search the database of banners in Shodan, with
         the additional option to provide filters inside the search query using a "filter:value" format. For example, the following
         search query would find Apache Web servers located in Germany: "apache country:DE". Combine filters or quoted phrases
@@ -512,7 +512,7 @@ operations:
       Parameters:
       - https://stream.shodan.io/shodan/banners?key={YOUR_API_KEY}
       Examples:
-      - 7af663aa48715bcdc2f10b949cdfa1e8aea85588f84575a5e59774c6c67e8a1b
+      - ea24e7c981f7e638ba37673d77cb25c5b56c8e3dc62539353e2c93000e7e7201
     GET /shodan/asn/{asn}:
       Permissions:
       - Data Streams Enterprise
@@ -523,7 +523,7 @@ operations:
       - https://stream.shodan.io/shodan/asn/{asn}?key={YOUR_API_KEY}
       - 'asn: [String] Comma-separated list of ASNs; example "3303,32475"'
       Examples:
-      - e37d4f96929b2679a73094c9a2b74fae3c7a6411b39d6fed5cbc25065a28cb6f
+      - cf63a87d36a9ba8166b2226ce1ed3d1a0275793f8d803c278708633aa5654f44
     GET /shodan/countries/{countries}:
       Permissions:
       - Data Streams Enterprise
@@ -534,7 +534,7 @@ operations:
       - https://stream.shodan.io/shodan/countries/{countries}?key={YOUR_API_KEY}
       - 'countries: [String] Comma-separated list of countries indicated by their 2 letter code; example "DE,US"'
       Examples:
-      - e18676bad4e1ad149650de037d5ba572fb1f224de008c01fd1ff7d73f47b500e
+      - f9cd55361a28f259e923002d358c48b55aadd53925af04a52275d591b550e097
     GET /shodan/ports/{ports}:
       Permissions:
       - Data Streams Enterprise
@@ -545,7 +545,7 @@ operations:
       - https://stream.shodan.io/shodan/ports/{ports}?key={YOUR_API_KEY}
       - 'ports: [String] Comma-separated list of ports; example "22,443"'
       Examples:
-      - 411e06dbfbb72a9e88deb1d16e32646d8665b8fb7488952b475280f5383318ce
+      - cdd474087fff097d855c44446ef7476e743ef31ae1fdca9d3a47ffb3e9d76789
     GET /shodan/vulns/{vulns}:
       Permissions:
       - Data Streams Enterprise
@@ -556,7 +556,7 @@ operations:
       - https://stream.shodan.io/shodan/vulns/{vulns}?key={YOUR_API_KEY}
       - 'vulns: [String] Comma-separated list of case-insensitive vulnerabilities; example "CVE-2017-7679,CVE-2018-15919"'
       Examples:
-      - 358f4ab5fbe2e1190a2fcf00fccfc1c15f6a997750f0f77e2a2021370036c367
+      - 6f7af6f6736cf1961cac1b047b13ea70125b196f51cb817d15738c644838aedf
     GET /shodan/custom:
       Permissions:
       - Data Streams Enterprise
@@ -606,36 +606,32 @@ operations:
       - Enterprise
   trends:
     GET /api/v1/search:
-      Permissions:
-      - Historical Data Enterprise
-      Other documentation:
-      - Get breakdown of historical results aggregate by facet field.
+      Response:
+      - Returns the number of results per month for the search query, and the top values per month of the facet.
       Parameters:
       - https://trends.shodan.io/api/v1/search?query={query}&facets={facets}&key={YOUR_API_KEY}
       - 'query: [String] Search query used to search the historical database, e.g. product:nginx'
-      - 'facets (optional): [String] A comma-separated list of properties to get summary information on. e.g. country'
+      - 'facets (optional): [String] One property to get summary information on, e.g. country or country:10 (max 100 values)'
+      Credits:
+      - 1 query credit per search; cached results are free.
+      Other documentation:
+      - One search at a time per API key.
       Examples:
       - fcc10169a0206a4480644af492c0a6b9b314ae111a9330ba893ae83b2c900cde
     GET /api/v1/search/filters:
-      Permissions:
-      - Historical Data Enterprise
       Response:
       - This method returns a list of search filters that can be used in the search query.
       Parameters:
       - https://trends.shodan.io/api/v1/search/filters?key={YOUR_API_KEY}
       Examples:
-      - fbbc2806139d788659ef4339632e92c393196ec326534dce8952be5161b91f86
+      - 41254cd0a084a0eaf3dc6129de289bad33a68e948273127f14cd8f167e37f90e
     GET /api/v1/search/facets:
-      Permissions:
-      - Historical Data Enterprise
-      - Membership
-      - Enterprise
       Response:
       - This method returns a list of facets that can be used to get a breakdown of the top values for a property.
       Parameters:
       - https://trends.shodan.io/api/v1/search/facets?key={YOUR_API_KEY}
       Examples:
-      - 45620ef97a2b06348159dae2a4c411020dbaf0568e556f81e886b1a5cd918184
+      - 7f14c41b38a08dfdf485c473c3335ab214eb56b655c8a4bf864951ff8a68c625
       Other documentation:
       - Monitor
       - Search Engine
@@ -649,6 +645,9 @@ operations:
       Credits:
       - Membership
       - API Subscriptions
+      - Enterprise
+      Permissions:
+      - Membership
       - Enterprise
   exploits:
     GET /search:
