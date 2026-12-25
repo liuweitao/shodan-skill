@@ -281,3 +281,65 @@ def test_read_only_manifest_entries_are_complete_and_contract_tested() -> None:
     for operation_id in READ_ONLY_OPERATION_IDS:
         assert operations[operation_id]["implementation"] == "complete"
         assert operations[operation_id]["contract_test"] == "complete"
+
+
+@pytest.mark.parametrize(
+    ("data", "warn"),
+    [
+        ({"facets": None}, True),
+        ({"facets": []}, True),
+        ({"matches": []}, True),
+        ({"facets": {"org": None}}, True),
+        ({"facets": {"other": []}}, True),
+        ({"total": 8}, True),
+        ({"facets": {"org": []}}, False),
+        ({"total": 0}, False),
+    ],
+)
+def test_facet_diagnostics_preserve_api_data(tmp_path: Path, data: dict[str, Any], warn: bool) -> None:
+    def factory(settings: Settings) -> HttpTransport:
+        mock = httpx.MockTransport(lambda _: httpx.Response(200, json=data))
+        return HttpTransport(settings, client=httpx.Client(transport=mock))
+
+    stdout, stderr = io.StringIO(), io.StringIO()
+    code = run(
+        ["search", "count", "example", "--facets", "org:5"],
+        stdout=stdout,
+        stderr=stderr,
+        environ={"SHODAN_API_KEY": "test-key"},
+        home=tmp_path,
+        transport_factory=factory,
+    )
+    assert code == 0 and json.loads(stdout.getvalue())["data"] == data
+    assert ("warning:" in stderr.getvalue()) is warn
+
+
+def test_api_info_retries_two_read_timeouts_before_success(tmp_path: Path) -> None:
+    delays: list[float] = []
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        assert request.url.path == "/api-info"
+        assert request.extensions["timeout"]["read"] == 30
+        if calls < 3:
+            raise httpx.ReadTimeout("mock timeout", request=request)
+        return httpx.Response(200, json={"query_credits": 0})
+
+    def factory(settings: Settings) -> HttpTransport:
+        return HttpTransport(
+            settings, client=httpx.Client(transport=httpx.MockTransport(handler)), sleeper=delays.append
+        )
+
+    stdout, stderr = io.StringIO(), io.StringIO()
+    code = run(
+        ["account", "api-info"],
+        stdout=stdout,
+        stderr=stderr,
+        environ={"SHODAN_API_KEY": "test-key"},
+        home=tmp_path,
+        transport_factory=factory,
+    )
+    assert code == 0 and json.loads(stdout.getvalue())["data"] == {"query_credits": 0}
+    assert calls == 3 and delays == [0.25, 0.5]

@@ -11,7 +11,7 @@ This project is not affiliated with, endorsed by, or sponsored by Shodan. Shodan
 
 [English](README.md) | [Chinese](README_CN.md)
 
-[Full documentation](https://liuweitao.github.io/shodan-skill/) | [Chinese documentation](https://liuweitao.github.io/shodan-skill/zh/)
+[Full documentation](https://liuweitao.github.io/shodan-skill/) | [Chinese documentation](https://liuweitao.github.io/shodan-skill/zh/) | [Unreleased changes](.github/release-notes/unreleased.md)
 
 The bilingual user manual contains task-oriented guides, command reference, recipes, and troubleshooting. This README remains the concise project and installation entry point.
 

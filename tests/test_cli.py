@@ -70,6 +70,82 @@ def test_grouped_host_command_validates_and_calls_transport(tmp_path: Path) -> N
     assert call[:3] == ("rest", "GET", "/shodan/host/192.0.2.1")
 
 
+@pytest.mark.parametrize("action", ["hosts", "count"])
+@pytest.mark.parametrize("name", ["country_name", "country.name"])
+def test_rest_facet_typo_warns_once_and_preserves_request(tmp_path: Path, action: str, name: str) -> None:
+    value = f"org:2,{name}:5,{name}"
+    code, stdout, stderr = invoke(["search", action, "example", "--facets", value], tmp_path)
+    assert code == 0
+    assert json.loads(stdout)["meta"]["command"] == f"search-{action}"
+    assert name in stderr and stderr.count("Did you mean 'country'?") == 1
+    (call,) = FakeTransport.instances[0].calls
+    assert call[-1]["params"]["facets"] == value
+
+
+@pytest.mark.parametrize("wrapped", [True, False])
+def test_local_catalog_supports_envelopes_and_lists(tmp_path: Path, wrapped: bool) -> None:
+    path = tmp_path / "facets.json"
+    catalog = ["country", "new.field", "country.name", "product"]
+    path.write_text(
+        json.dumps({"ok": True, "meta": {"command": "search-facets"}, "data": catalog} if wrapped else catalog),
+        encoding="utf-8",
+    )
+    value = "new.field:3,country.name,prodcut:4,test-key"
+    args = ["search", "count", "example", "--facets", value, "--facet-catalog", str(path)]
+    code, stdout, stderr = invoke(args, tmp_path)
+    assert code == 0 and json.loads(stdout)["ok"]
+    assert stderr.count("absent from the local catalog") == 2 and "Did you mean 'product'?" in stderr
+    assert "#3" in stderr and "#4" in stderr and "test-key" not in stderr
+    (call,) = FakeTransport.instances[0].calls
+    assert call[-1]["params"] == {"query": "example", "facets": value}
+
+
+@pytest.mark.parametrize("content", [None, "broken", "[]", "[1]", '{"ok":false,"data":["country"]}'])
+def test_bad_catalog_fails_before_transport(tmp_path: Path, content: str | None) -> None:
+    path = tmp_path / "facets.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    args = ["search", "hosts", "example", "--facets", "country", "--facet-catalog", str(path)]
+    code, stdout, stderr = invoke(args, tmp_path)
+    assert code == 2 and stdout == "" and not FakeTransport.instances
+    assert json.loads(stderr)["error"]["code"] == "usage"
+
+
+def test_catalog_rejects_output_from_another_command(tmp_path: Path) -> None:
+    path = tmp_path / "filters.json"
+    path.write_text('{"ok":true,"meta":{"command":"search-filters"},"data":["country"]}', encoding="utf-8")
+    args = ["search", "count", "example", "--facets", "country", "--facet-catalog", str(path)]
+    code, stdout, stderr = invoke(args, tmp_path)
+    assert code == 2 and stdout == "" and not FakeTransport.instances
+    assert "search facets" in json.loads(stderr)["error"]["message"]
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_catalog_suggestions_redact_configured_secrets(tmp_path: Path, dry_run: bool) -> None:
+    path = tmp_path / "catalog.json"
+    path.write_text('["mock-test-key"]', encoding="utf-8")
+    args = ["search", "hosts", "example", "--facets", "mock-test-ke", "--facet-catalog", str(path)]
+    if dry_run:
+        args.insert(0, "--dry-run")
+    code, stdout, stderr = invoke(args, tmp_path, {"SHODAN_API_KEY": "mock-test-key"})
+    assert code == 0 and "mock-test-key" not in stderr + stdout
+    assert "[REDACTED]" in stderr
+    assert len(FakeTransport.instances) == (0 if dry_run else 1)
+
+
+def test_catalog_requires_facets(tmp_path: Path) -> None:
+    code, stdout, stderr = invoke(["search", "count", "example", "--facet-catalog", "unused.json"], tmp_path)
+    assert code == 2 and stdout == "" and not FakeTransport.instances
+    assert "requires --facets" in json.loads(stderr)["error"]["message"]
+
+
+def test_facet_dry_run_needs_no_credentials_or_network(tmp_path: Path) -> None:
+    code, stdout, stderr = invoke(["--dry-run", "search", "hosts", "example", "--facets", "country.name"], tmp_path, {})
+    assert code == 0 and stdout == "" and not FakeTransport.instances
+    assert "Did you mean 'country'?" in stderr
+    assert json.loads(stderr.splitlines()[-1])["meta"]["command"] == "search-hosts-preview"
+
+
 def test_legacy_aliases_normalize_and_warn(tmp_path: Path) -> None:
     for alias, prefix in LEGACY_PREFIXES.items():
         normalized, detected = normalize_legacy([alias, "value"])

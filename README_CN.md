@@ -11,7 +11,7 @@
 
 [English](README.md) | [中文](README_CN.md)
 
-[完整英文说明书](https://liuweitao.github.io/shodan-skill/) | [完整中文说明书](https://liuweitao.github.io/shodan-skill/zh/)
+[完整英文说明书](https://liuweitao.github.io/shodan-skill/) | [完整中文说明书](https://liuweitao.github.io/shodan-skill/zh/) | [未发布变更](.github/release-notes/unreleased.md)
 
 双语说明书提供按任务组织的指南、命令速查、操作配方和故障排查。本 README 继续作为简洁的项目及安装入口。
 

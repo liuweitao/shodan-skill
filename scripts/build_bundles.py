@@ -14,6 +14,7 @@ REFERENCE_FILES = (
     "api-coverage.yaml",
     "official-api-snapshot.yaml",
     "search-and-host.md",
+    "bulk-harvest.md",
     "scan-and-alerts.md",
     "dns-and-tools.md",
     "streaming.md",
@@ -30,13 +31,14 @@ VERSION_PATTERN = re.compile(r'^__version__\s*=\s*"([^"]+)"$', re.MULTILINE)
 def _openclaw_skill(canonical: str) -> str:
     marker = "\n---\n"
     frontmatter, body = canonical[4:].split(marker, 1)
-    metadata = 'metadata:\n  openclaw:\n    emoji: "🔎"\n    requires:\n      bins:\n        - "shodan-skill"\n'
+    metadata = '  openclaw:\n    emoji: "🔎"\n    requires:\n      bins:\n        - "shodan-skill"\n'
     installation = (
         "\n## OpenClaw installation\n\n"
         "Install the `shodan-skill` Python package first, then place this generated directory at "
         "`~/.openclaw/skills/shodan-skill`. Confirm discovery with `shodan-skill --help` before an API request.\n"
     )
-    return f"---\n{frontmatter}\n{metadata}---\n{body.rstrip()}\n{installation}"
+    frontmatter = frontmatter.replace("metadata:\n", "metadata:\n" + metadata, 1)
+    return f"---\n{frontmatter}\n---\n{body.rstrip()}\n{installation}"
 
 
 def _package_version() -> str:

@@ -2,6 +2,8 @@
 
 These commands require an entitled Shodan Enterprise account. Receiving an authorization error from an unentitled account is expected and is not reported as successful verification.
 
+If `data list` reports an authorization error or a stream reports an authentication error, check the key source with `doctor` and confirm the relevant plan entitlement. An error alone does not distinguish a missing entitlement from invalid credentials.
+
 ## Bulk datasets
 
 ```text

@@ -30,9 +30,13 @@ def test_build_bundles_from_canonical_source(tmp_path: Path) -> None:
     for name, bundle in built.items():
         skill = bundle / "SKILL.md"
         assert skill.is_file()
+        metadata = _frontmatter(skill)["metadata"]
+        assert metadata["version"] == __version__
+        assert metadata["required_environment_variables"] == ["SHODAN_API_KEY"]
+        assert (bundle / "references" / "bulk-harvest.md").is_file()
         text = skill.read_text(encoding="utf-8")
         if name == "openclaw":
-            assert "openclaw:" in text
+            assert metadata["openclaw"]["requires"]["bins"] == ["shodan-skill"]
             assert "~/.openclaw/skills/shodan-skill" in text
             assert "shodan-skill --help" in text
         else:
