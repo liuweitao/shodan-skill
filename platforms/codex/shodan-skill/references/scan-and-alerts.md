@@ -31,7 +31,9 @@ shodan-skill notifier delete <NOTIFIER_ID>
 
 Every mutation emits a deterministic JSON preview before sending HTTP. The preview includes the operation, identifiers, target count when calculable, credit impact, and reversibility. Default `direct` mode continues without confirmation or an authorization acknowledgement. Use `--dry-run` to stop after preview, or select `strict` mode to restore the compatibility gates.
 
-Budget scan credits at submission. In one education-plan test, 20 targets consumed 20 credits immediately and remained queued for over two hours. This observation sets no upper bound. Save the scan ID and return control to the user. For requested monitoring, poll asynchronously with a deadline and stop at completion or the deadline. Never resubmit just because a job is queued.
+Budget scan credits at submission. In one education-plan test, the 20-target pilot consumed 20 credits immediately. The pilot and four later batches (2,020 targets in total) were submitted between 10:07 and 11:01 UTC on December 24, 2026. All five were still in `QUEUE` at 00:40 UTC on December 25. Elapsed waits ranged from 13 h 39 min to 14 h 33 min. Completion times were unknown.
+
+Allow for an overnight wait on this plan. Save the scan ID and return control to the user without blocking. For requested monitoring, poll asynchronously with a deadline and stop at completion or the deadline. A queued job may already have been charged. Never resubmit just because a job is queued.
 
 `scan status <SCAN_ID>` reports progress. There is no `scan results` subcommand. While `data.status` is `QUEUE`, `data` may contain only `count`, `created`, `id` and `status`. Even `DONE` can be metadata only. Missing findings cannot establish a clean result.
 
