@@ -7,7 +7,7 @@ metadata:
     requires:
       bins:
         - "shodan-skill"
-  version: "2.1.0"
+  version: "2.2.0"
   required_environment_variables:
     - SHODAN_API_KEY
 ---
