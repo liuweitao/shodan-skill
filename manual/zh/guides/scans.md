@@ -13,6 +13,8 @@ shodan-skill scan status SCAN_ID
 
 端口和协议命令返回 Shodan 参考数据；列表和状态命令读取已有扫描元数据。
 
+`scan status` 的 `data` 可能只有 `count`、`created`、`id` 和 `status`，即使状态为 `DONE` 也可能如此。CLI 没有 `scan results` 子命令。一次教育套餐实测在提交时即扣分，随后在 `QUEUE` 排队超过两小时。请保存任务 ID，为异步轮询设置截止时间，避免重复提交。
+
 ## 提交按需扫描
 
 先进行不发送请求的预演：

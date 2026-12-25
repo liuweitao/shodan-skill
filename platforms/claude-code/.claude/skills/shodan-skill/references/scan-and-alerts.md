@@ -31,7 +31,11 @@ shodan-skill notifier delete <NOTIFIER_ID>
 
 Every mutation emits a deterministic JSON preview before sending HTTP. The preview includes the operation, identifiers, target count when calculable, credit impact, and reversibility. Default `direct` mode continues without confirmation or an authorization acknowledgement. Use `--dry-run` to stop after preview, or select `strict` mode to restore the compatibility gates.
 
-On-demand scans can consume scan credits. Internet-wide scans require Enterprise access. Validate every target, custom service, alert/notifier ID, trigger, and ignored `IP:PORT` service before creating a transport. Reject separators and traversal segments in every dynamic URL path segment so the requested operation cannot be rewritten.
+Budget scan credits at submission. In one education-plan test, 20 targets consumed 20 credits immediately and remained queued for over two hours. This observation sets no upper bound. Save the scan ID and return control to the user. For requested monitoring, poll asynchronously with a deadline and stop at completion or the deadline. Never resubmit just because a job is queued.
+
+`scan status <SCAN_ID>` reports progress. There is no `scan results` subcommand. While `data.status` is `QUEUE`, `data` may contain only `count`, `created`, `id` and `status`. Even `DONE` can be metadata only. Missing findings cannot establish a clean result.
+
+Internet-wide scans require Enterprise access. Validate every target, custom service, alert/notifier ID, trigger, and ignored `IP:PORT` service before creating a transport. Reject separators and traversal segments in every dynamic URL path segment so the requested operation cannot be rewritten.
 
 `--force` follows the official Python SDK's Enterprise re-scan option and is called out explicitly in the preview. `--include-expired` and `--no-include-expired` forward the official client alert-list/detail option without changing the default when omitted.
 

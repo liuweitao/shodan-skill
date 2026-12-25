@@ -21,7 +21,11 @@ shodan-skill search tokens "product:nginx"
 
 `search hosts --limit N` 只在本地截断返回的匹配项，不会重写已记录的 API 请求。`--fields`、`--facets`、`--minify` 和分页参数会保持原意转发。过滤器和分面应查询动态端点，不要依赖复制的静态清单。
 
+REST 搜索的国家分面应写作 `country`。误写为 `country_name` 或 `country.name` 时，CLI 会在 stderr 提示。要检查更多名称，可保存 `search facets` 输出到 stdout 的 JSON，再与 `--facets` 一起传入 `--facet-catalog FILE`。校验在本地完成，原请求保持不变。分面返回 null 不能认定为零命中。
+
 ## 社区查询目录
+
+`query list` 的当前页条目在 `data.matches` 中，目录总数在 `data.total` 中。
 
 ```bash
 shodan-skill query list --page 1 --sort timestamp --order desc

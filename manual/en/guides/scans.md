@@ -13,6 +13,8 @@ shodan-skill scan status SCAN_ID
 
 Ports and protocols return Shodan reference data. List and status read existing scan metadata.
 
+`scan status` may return only `count`, `created`, `id` and `status` under `data`, even at `DONE`. There is no `scan results` command. An education account reported over two hours in `QUEUE` after credits were deducted at submission. Save the ID, limit any asynchronous polling and avoid duplicate submissions.
+
 ## Submit an on-demand scan
 
 Preview without a request:

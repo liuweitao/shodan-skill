@@ -21,7 +21,11 @@ shodan-skill search tokens "product:nginx"
 
 `search hosts --limit N` truncates returned matches locally; it does not rewrite the documented API request. `--fields`, `--facets`, `--minify`, and pagination are forwarded without silent semantic changes. Consult the dynamic filters and facets endpoints instead of relying on a copied static list.
 
+For REST search, use `country` in place of `country_name` or `country.name`. The CLI warns about these common mistakes on stderr. For broader checks, save the JSON stdout of `search facets` and pass the file with `--facet-catalog FILE` alongside `--facets`. Checks run locally and leave the request unchanged. A null facet does not establish a zero count.
+
 ## Saved-query directory
+
+Read `query list` entries from `data.matches` and the total from `data.total`.
 
 ```bash
 shodan-skill query list --page 1 --sort timestamp --order desc

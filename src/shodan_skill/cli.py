@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from shodan_skill import __version__
 from shodan_skill.commands import execute, run_stream
+from shodan_skill.commands.facets import check_facet_result, check_facets
 from shodan_skill.commands.validation import (
     domain as _domain,
 )
@@ -201,14 +202,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     search_hosts.add_argument("query")
     search_hosts.add_argument("--page", type=int, default=1)
-    search_hosts.add_argument("--facets")
     search_hosts.add_argument("--minify", action=argparse.BooleanOptionalAction, default=True)
     search_hosts.add_argument("--fields")
     search_hosts.add_argument("--limit", type=int)
     _confirmation(search_hosts)
     search_count = _leaf(search_commands, "count", help="Count matching hosts without consuming query credits")
     search_count.add_argument("query")
-    search_count.add_argument("--facets")
+    for command in (search_hosts, search_count):
+        command.add_argument("--facets")
+        command.add_argument(
+            "--facet-catalog", type=Path, metavar="FILE", help="Check --facets against saved 'search facets' JSON"
+        )
     _leaf(search_commands, "facets", help="List current search facets")
     _leaf(search_commands, "filters", help="List current search filters")
     search_tokens = _leaf(search_commands, "tokens", help="Parse a query into filters and tokens")
@@ -795,6 +799,14 @@ def run(
             )
             return 0
         _validate_arguments(args)
+        pending_facets: set[str] = set()
+        if args.group == "search" and args.action in {"hosts", "count"}:
+            if args.facet_catalog is not None:
+                # Catalog suggestions may contain configured secrets, even during a dry run.
+                settings = _load_settings(args, environ, home)
+            pending_facets = check_facets(
+                args.facets, args.facet_catalog, stderr, settings.redaction_secrets() if settings else ()
+            )
         preview_result = _preview(args)
         if preview_result:
             preview, authorization_required = preview_result
@@ -822,7 +834,7 @@ def run(
                 return 0
         elif args.dry_run:
             raise UsageError("--dry-run is only available for operations with a deterministic preview.")
-        settings = _load_settings(args, environ, home)
+        settings = settings or _load_settings(args, environ, home)
         settings.require_api_key()
         with transport_factory(settings) as transport:
             output_secrets = (*settings.redaction_secrets(), *command_secrets)
@@ -830,6 +842,7 @@ def run(
                 run_stream(args, transport, stdout, stderr, output_secrets, command=command)
             else:
                 result = execute(args, transport)
+                check_facet_result(pending_facets, result, stderr)
                 write_payload(
                     success_envelope(
                         result,

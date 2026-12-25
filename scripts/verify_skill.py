@@ -20,6 +20,7 @@ REFERENCE_FILES = (
     "api-coverage.yaml",
     "official-api-snapshot.yaml",
     "search-and-host.md",
+    "bulk-harvest.md",
     "scan-and-alerts.md",
     "dns-and-tools.md",
     "streaming.md",
@@ -45,13 +46,14 @@ SELECTION_SCOPE_TERM = re.compile(
 def _openclaw_skill(canonical: str) -> str:
     marker = "\n---\n"
     frontmatter, body = canonical[4:].split(marker, 1)
-    metadata = 'metadata:\n  openclaw:\n    emoji: "🔎"\n    requires:\n      bins:\n        - "shodan-skill"\n'
+    metadata = '  openclaw:\n    emoji: "🔎"\n    requires:\n      bins:\n        - "shodan-skill"\n'
     installation = (
         "\n## OpenClaw installation\n\n"
         "Install the `shodan-skill` Python package first, then place this generated directory at "
         "`~/.openclaw/skills/shodan-skill`. Confirm discovery with `shodan-skill --help` before an API request.\n"
     )
-    return f"---\n{frontmatter}\n{metadata}---\n{body.rstrip()}\n{installation}"
+    frontmatter = frontmatter.replace("metadata:\n", "metadata:\n" + metadata, 1)
+    return f"---\n{frontmatter}\n---\n{body.rstrip()}\n{installation}"
 
 
 def _frontmatter(path: Path) -> dict[str, Any]:
@@ -140,11 +142,13 @@ def verify(root: Path = ROOT) -> list[str]:
     canonical = root / "SKILL.md"
     canonical_text = canonical.read_text(encoding="utf-8")
     frontmatter = _frontmatter(canonical)
-    if set(frontmatter) != {"name", "description"}:
-        raise ValueError("Canonical SKILL.md frontmatter must contain only name and description.")
+    if set(frontmatter) != {"name", "description", "metadata"}:
+        raise ValueError("Expected name, description and metadata in canonical SKILL.md.")
+    version = _package_version(root)
+    if frontmatter["metadata"] != {"version": version, "required_environment_variables": ["SHODAN_API_KEY"]}:
+        raise ValueError("Skill metadata must match the package version and API key environment variable.")
     _validate_references(canonical)
     _validate_fixtures(root, str(frontmatter["description"]))
-    version = _package_version(root)
 
     bundles = {
         "openclaw": root / "platforms" / "openclaw" / "shodan-skill",
@@ -170,7 +174,11 @@ def verify(root: Path = ROOT) -> list[str]:
         if actual_files != expected_files:
             raise ValueError(f"{name} bundle file inventory differs from the generated layout.")
         skill = bundle / "SKILL.md"
-        _frontmatter(skill)
+        metadata = _frontmatter(skill).get("metadata")
+        if not isinstance(metadata, dict) or any(
+            metadata.get(key) != value for key, value in frontmatter["metadata"].items()
+        ):
+            raise ValueError(f"{name} bundle lost canonical Skill metadata.")
         _validate_references(skill)
         text = skill.read_text(encoding="utf-8")
         expected_skill = _openclaw_skill(canonical_text) if name == "openclaw" else canonical_text
