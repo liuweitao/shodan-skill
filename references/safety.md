@@ -10,6 +10,8 @@ Before any request:
 4. Use root-level `--dry-run` to stop after validation and preview without constructing a transport.
 5. Do not add operations or expand targets beyond the explicit request.
 
+Reading existing Shodan records does not authorize a new scan, direct contact with a host or an additional lookup outside the request. The `direct` setting controls CLI confirmation prompts only. Shared addresses and wildcard records alone cannot establish ownership or tenant identity. Describe gaps in the available observations without extending the target list.
+
 Set `SHODAN_SAFETY_MODE=strict` or pass root-level `--safety-mode strict` to restore confirmation gates. In strict mode, use `--confirm` or `--yes`, plus `--acknowledge-authorization` for scans and monitored networks. These compatibility options must be written exactly; abbreviated long forms such as `--y`, `--conf`, or `--ack` are rejected.
 
 Use these independent live-test gates:

@@ -20,6 +20,14 @@ shodan-skill scan protocols
 
 Validate IPs locally, including IPv6. Require page and limit values of at least 1. Send `fields`, `facets`, `minify`, and history parameters without silently changing their API meaning. Consult the current dynamic filters and facets endpoints rather than a hand-maintained list.
 
+## Search records and host history
+
+Each `search hosts` match describes one service observation. Several matches can share an IP. Check the [banner field paths](data-schemas.md) before concluding that details are missing. Search defaults to `--minify`, which can truncate large fields. Check `metadata.truncated` when available. `--no-minify` disables that option. `--fields` independently restricts which fields are returned.
+
+`host info` groups observations by IP. Use `--history` to request historical banners in `data.data[]`. Do not expect a separate `history` key. Host `--minify` omits banners. Leave it off when reviewing history. Missing fields alone do not justify bypassing the CLI or repeating a request.
+
+When the requested scope includes host details, reuse existing records and estimate additional requests and time by distinct IP before any follow-up. See [batch review](bulk-harvest.md) for page budgets and coverage.
+
 ## Interpreting results
 
 - `query list` returns the current page under `data.matches` and the directory size under `data.total`. A missing `matches` field is a schema error. An empty list is a valid page.

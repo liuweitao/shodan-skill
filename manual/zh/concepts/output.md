@@ -22,6 +22,27 @@
 
 数据流默认每行输出一个信封。使用 `--stream-format sse` 时，每个信封作为 SSE `data:` 事件输出，并以空行结束。
 
+## 读懂搜索和主机详情
+
+下表从默认 JSON 信封开始。最外层的 `data` 是 API 响应。若已经取出响应，去掉路径开头的一个 `data.` 即可。
+
+| 命令 | 单条 Banner 对象 | Banner 原始文本（字符串） |
+| --- | --- | --- |
+| `search hosts` | `data.matches[]` | `data.matches[].data` |
+| `host info` | `data.data[]` | `data.data[].data` |
+
+`port` 等结构化字段位于 Banner 对象上。读取前先检查集合是否为数组、元素是否为对象。不要对原始文本调用 `.get()`。遇到类型异常的记录，保留有效结果，记录异常位置和类型，注明处理不完整，避免在日志中输出原文。
+
+### 漏洞信息的可信度
+
+单条 Banner 可包含以漏洞编号为键的 `vulns` 对象，例如 `{"vulns":{"CVE-2008-2939":{"verified":false}}}`。主机级汇总字段的结构需另行核对。
+
+- `verified: true` 表示 Shodan 将其标为已验证。报告中注明来源及可用的观测时间。
+- `verified: false` 表示基于元数据推断，应标为未验证。核对软件版本和补丁记录，部分安全修复不会改变版本号。
+- `verified` 缺失或类型异常时，验证状态未知。`vulns` 缺失或为空也不能证明服务没有漏洞。
+
+参见 [Shodan 漏洞评估说明](https://help.shodan.io/mastery/vulnerability-assessment)。
+
 ## 退出码
 
 | 退出码 | 含义 |
