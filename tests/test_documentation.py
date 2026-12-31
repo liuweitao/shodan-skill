@@ -49,6 +49,48 @@ def test_readme_command_examples_execute_against_mocks(tmp_path: Path, args: lis
     assert json.loads(payload)["ok"] is True
 
 
+@pytest.mark.parametrize(
+    ("command", "params", "collection"),
+    [
+        ("host info 8.8.8.8 --history", {"history": "true", "minify": "false"}, "data"),
+        ("host info 8.8.8.8 --minify", {"history": "false", "minify": "true"}, None),
+        ("search hosts example", {"minify": "true"}, "matches"),
+    ],
+)
+def test_documented_banner_paths(tmp_path: Path, command: str, params: dict[str, str], collection: str | None) -> None:
+    banner = {"port": 443, "data": "sample text", "vulns": {"CVE-2008-2939": {"verified": False}}}
+    response = {collection: [banner]} if collection else {"ports": [443]}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert params.items() <= dict(request.url.params).items()
+        return httpx.Response(200, json=response)
+
+    def factory(settings: Settings) -> HttpTransport:
+        return HttpTransport(settings, client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+    stdout, stderr = io.StringIO(), io.StringIO()
+    code = run(
+        command.split(),
+        stdout=stdout,
+        stderr=stderr,
+        environ={"SHODAN_API_KEY": "documentation-test-key"},
+        home=tmp_path,
+        transport_factory=factory,
+    )
+    assert code == 0, stderr.getvalue()
+    assert json.loads(stdout.getvalue())["data"] == response
+
+    for locale in ("en", "zh"):
+        manual = Path("manual") / locale
+        if command.startswith("host info"):
+            guide = (manual / "guides/discovery.md").read_text(encoding="utf-8")
+            assert f"shodan-skill {command}" in guide.splitlines()
+        if collection:
+            path = f"data.{collection}[].data"
+            assert path in (manual / "concepts/output.md").read_text(encoding="utf-8")
+            assert path in Path("references/data-schemas.md").read_text(encoding="utf-8")
+
+
 def test_readme_release_claims_and_text_are_safe() -> None:
     readme = Path("README.md").read_text(encoding="utf-8")
     readme_cn = Path("README_CN.md").read_text(encoding="utf-8")

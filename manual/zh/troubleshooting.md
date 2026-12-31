@@ -12,7 +12,9 @@ shodan-skill --output human --read-timeout 45 host info 8.8.8.8
 
 ## 认证失败，退出码 3
 
-检查 `SHODAN_API_KEY`、`~/.shodan/api_key` 或 `~/.config/shodan/api_key` 是否包含预期密钥。诊断时不要打印密钥。如果两个文件都存在，旧的 `.shodan` 路径优先。
+在实际运行 CLI 的终端、容器或 Agent 环境中执行 `shodan-skill doctor`，查看 `data.key_source`。这项离线检查仅显示密钥来源，无法判断服务端是否接受密钥。CLI 依次检查 `SHODAN_API_KEY`、`~/.shodan/api_key` 和 `~/.config/shodan/api_key`。
+
+如果只有包装脚本收到 401，先检查它是否把预期的环境变量传给了 CLI，以及是否有多余的引号。避免把密钥拼进命令或 URL，也不要在诊断日志中输出密钥。
 
 ## 授权失败，退出码 4
 

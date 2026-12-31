@@ -12,7 +12,9 @@ Use `shodan-skill GROUP ACTION --help` for the installed parameter contract. Lon
 
 ## Authentication failure, exit 3
 
-Check that `SHODAN_API_KEY`, `~/.shodan/api_key`, or `~/.config/shodan/api_key` contains the intended key. Do not print the key while diagnosing. If both files exist, the legacy `.shodan` path wins.
+Run `shodan-skill doctor` in the same shell, container or agent environment as the CLI. Inspect `data.key_source`. This offline check identifies the source but cannot validate the key with Shodan. The CLI checks `SHODAN_API_KEY`, then `~/.shodan/api_key`, then `~/.config/shodan/api_key`.
+
+If only a wrapper receives HTTP 401, check whether it passed the expected environment variable to the CLI and whether quoting introduced extra characters. Keep keys out of command strings, URLs and diagnostic logs.
 
 ## Authorization failure, exit 4
 

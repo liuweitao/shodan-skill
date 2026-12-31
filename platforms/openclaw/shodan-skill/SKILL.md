@@ -7,7 +7,7 @@ metadata:
     requires:
       bins:
         - "shodan-skill"
-  version: "2.2.0"
+  version: "2.2.1"
   required_environment_variables:
     - SHODAN_API_KEY
 ---
@@ -42,7 +42,7 @@ Before a batch, state its purpose, expected deliverable, scope and estimated spe
 - Read [streaming](references/streaming.md) for feeds, JSONL/SSE, limits, idle timeouts, and reconnects.
 - Read [Trends and Exploits](references/trends-and-exploits.md) for the separate Trends and Exploits services.
 - Read [Enterprise](references/enterprise.md) for datasets, verified downloads, organizations, and entitlement boundaries.
-- Read [official data schemas](references/data-schemas.md) for banner, exploit, and Threatnet event shapes.
+- Read [official data schemas](references/data-schemas.md) for search and host field paths, banner vulnerability evidence, exploit records, and Threatnet events.
 - Read the [official SDK baseline](references/sdk-baseline.md) and [SDK-only operations](references/sdk-only.md) only for compatibility or API-coverage questions.
 - Read [safety](references/safety.md) before any credit-consuming, state-changing, destructive, scanning, monitoring, or download operation.
 

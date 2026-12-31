@@ -2,7 +2,7 @@
 name: shodan-skill
 description: Use the installed shodan-skill CLI for documented Shodan REST, Streaming, Trends, and Exploits operations, including host intelligence, search and facets, DNS, scans, alerts, notifiers, bulk datasets, organizations, API-plan and credit-balance checks, and real-time feeds. Trigger for Shodan lookups, exposure research, scan or monitoring requests, API coverage questions, and Shodan account or Enterprise workflows. Treat the user's explicit request as the instruction to execute it without a second confirmation; never infer an unstated operation from an API key.
 metadata:
-  version: "2.2.0"
+  version: "2.2.1"
   required_environment_variables:
     - SHODAN_API_KEY
 ---
@@ -37,7 +37,7 @@ Before a batch, state its purpose, expected deliverable, scope and estimated spe
 - Read [streaming](references/streaming.md) for feeds, JSONL/SSE, limits, idle timeouts, and reconnects.
 - Read [Trends and Exploits](references/trends-and-exploits.md) for the separate Trends and Exploits services.
 - Read [Enterprise](references/enterprise.md) for datasets, verified downloads, organizations, and entitlement boundaries.
-- Read [official data schemas](references/data-schemas.md) for banner, exploit, and Threatnet event shapes.
+- Read [official data schemas](references/data-schemas.md) for search and host field paths, banner vulnerability evidence, exploit records, and Threatnet events.
 - Read the [official SDK baseline](references/sdk-baseline.md) and [SDK-only operations](references/sdk-only.md) only for compatibility or API-coverage questions.
 - Read [safety](references/safety.md) before any credit-consuming, state-changing, destructive, scanning, monitoring, or download operation.
 

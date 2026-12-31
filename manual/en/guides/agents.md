@@ -22,6 +22,12 @@ python scripts/install_skill.py --platform hermes
 
 The repository-root `SKILL.md` is the canonical entry for community directories. The files under `platforms/` are generated from that Skill and focused references; do not edit or submit them as independent Skills. The installer prompts before replacing an existing bundle. Use `--yes` only when replacement is intended.
 
+## Updates and local changes
+
+The CLI and all four bundles share a release version and update separately. Compare `shodan-skill --version` with `metadata.version` in the installed `SKILL.md`. Use files from the same release when possible.
+
+The installer replaces the entire directory and removes its temporary backup after a successful update. Save local changes outside the installation directory first. Repository consistency checks cover the distributed files only.
+
 ## Request behavior
 
 An explicit natural-language operation request is handled like an explicit CLI command under the configured safety mode. The agent must validate the stated targets, preserve scope, and use the installed CLI. A configured key, available credits, or Enterprise entitlement does not authorize an unstated operation.

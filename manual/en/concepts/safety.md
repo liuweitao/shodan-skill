@@ -12,6 +12,8 @@ shodan-skill --dry-run scan submit 192.0.2.10
 
 Never expand a target list or initiate an operation that the user did not request. An API key or account entitlement makes an operation possible; it does not request the operation.
 
+`direct` controls CLI confirmation prompts only. A request to read existing Shodan records does not authorize a new scan, direct contact with a host or additional lookups outside the request.
+
 ## Strict compatibility mode
 
 Select strict mode explicitly:
